@@ -13,10 +13,6 @@ html {
   padding: 48px 0;
 }
 
-.home-section + .home-section {
-  padding-top: 0;
-}
-
 #grupos,
 #sobre {
   scroll-margin-top: 80px;
@@ -115,6 +111,12 @@ html {
   );
 }
 
+@media (max-width: 991.98px) {
+  .home-hero-art {
+    display: none;
+  }
+}
+
 .home-hero h1 {
   margin: 0 0 20px;
   padding-bottom: 0;
@@ -142,7 +144,7 @@ html {
   display: flex;
   align-items: center;
   background-color: var(--mpb-neutral-100);
-  min-height: max(520px, 65vh);
+  min-height: max(520px, 80vh);
 }
 
 .home-explore-art {
@@ -367,6 +369,18 @@ html {
   height: 420px;
   background: var(--mpb-yellow-light);
   clip-path: polygon(100% 20%, 20% 100%, 60% 100%, 100% 60%);
+}
+
+@media (max-width: 991.98px) {
+  .about-l-triangle-green {
+    width: 120px;
+    height: 120px;
+  }
+
+  .about-r-triangle-yellow,
+  .about-r-triangle-yellow-light {
+    display: none;
+  }
 }
 
 .home-about-title {
