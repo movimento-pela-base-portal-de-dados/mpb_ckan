@@ -203,8 +203,8 @@ def assert_stack(filename: str, app_service: str) -> None:
     if filename == "docker-compose.yml":
         require_healthy_dependency(services["nginx"], "ckan")
         nginx_mounts = {m.get("target") for m in services["nginx"].get("volumes") or []}
-        if not {"/etc/letsencrypt", "/var/www/certbot"} <= nginx_mounts:
-            raise ContractError("nginx deve montar /etc/letsencrypt e /var/www/certbot do host.")
+        if "/etc/letsencrypt" not in nginx_mounts:
+            raise ContractError("nginx deve montar /etc/letsencrypt do host.")
         callback = "http://ckan:5000"
     else:
         extensions = [
