@@ -53,9 +53,11 @@ from pathlib import Path
 
 import pytest
 from ckan.plugins import plugin_loaded
+from ckan.tests import factories
 
 import ckanext.mpb.plugin as plugin
 from ckanext.mpb import constants, theme
+from ckanext.mpb.tests.test_schema import SCHEMA_OPTION, _pesquisa
 
 
 @pytest.mark.ckan_config("ckan.plugins", "mpb")
@@ -168,3 +170,91 @@ def test_core_theme_is_scaled(app):
     href = re.search(r'href="(/webassets/base/[^"]*main\.css)"', body).group(1)
 
     assert "--bs-body-font-size: 1.4rem" in app.get(href).get_data(as_text=True)
+
+
+@pytest.mark.ckan_config("ckan.plugins", "mpb scheming_datasets activity")
+@pytest.mark.ckan_config("scheming.dataset_schemas", SCHEMA_OPTION)
+@pytest.mark.usefixtures("with_plugins")
+@pytest.mark.parametrize(
+    "path,target",
+    [
+        ("/dataset/", "/pesquisas/"),
+        ("/dataset/?q=bncc&ano=2024", "/pesquisas/?q=bncc&ano=2024"),
+        ("/dataset/minha-pesquisa", "/pesquisa/minha-pesquisa"),
+        ("/dataset/activity/minha-pesquisa", "/pesquisa/activity/minha-pesquisa"),
+    ],
+)
+def test_dataset_pages_redirect_to_pesquisa_pages(app, path, target):
+    response = app.get(path, follow_redirects=False)
+
+    assert response.status_code == 302
+    assert response.headers["Location"].endswith(target)
+
+
+@pytest.mark.ckan_config("ckan.plugins", "mpb scheming_datasets activity")
+@pytest.mark.ckan_config("scheming.dataset_schemas", SCHEMA_OPTION)
+@pytest.mark.usefixtures("with_plugins", "clean_db")
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/group/",
+        "/organization/",
+        "/organization/uma-organizacao",
+        "/organization/about/uma-organizacao",
+        "/organization/activity/uma-organizacao",
+        "/group/activity/um-grupo",
+        "/group/um-grupo",
+        "/group/about/um-grupo",
+        "/group/admins/um-grupo",
+        "/organization/admins/uma-organizacao",
+        "/pesquisa/groups/minha-pesquisa",
+        "/pesquisa/activity/minha-pesquisa",
+    ],
+)
+def test_restricted_pages_require_login(app, path):
+    response = app.get(path, follow_redirects=False)
+
+    assert response.status_code == 302
+    assert "/user/login" in response.headers["Location"]
+    assert "came_from" in response.headers["Location"]
+
+
+@pytest.mark.ckan_config("ckan.plugins", "mpb")
+@pytest.mark.usefixtures("with_plugins", "clean_db")
+@pytest.mark.parametrize("path", ["/group/", "/organization/"])
+def test_group_and_organization_lists_open_for_logged_in_users(app, path):
+    user = factories.UserWithToken()
+
+    response = app.get(path, headers={"Authorization": user["token"]})
+
+    assert response.status_code == 200
+
+
+@pytest.mark.ckan_config("ckan.plugins", "mpb scheming_datasets activity")
+@pytest.mark.ckan_config("scheming.dataset_schemas", SCHEMA_OPTION)
+@pytest.mark.usefixtures("with_plugins", "clean_db", "clean_index")
+def test_activity_tab_is_hidden_from_anonymous_visitors(app, migrate_db_for):
+    migrate_db_for("activity")
+    organization = factories.Organization()
+    user = factories.UserWithToken(sysadmin=True)
+    dataset = factories.Dataset(**_pesquisa(organization["id"]))
+    activity_url = f"/pesquisa/activity/{dataset['name']}"
+
+    anonymous = app.get(f"/pesquisa/{dataset['name']}").get_data(as_text=True)
+    logged_in = app.get(
+        f"/pesquisa/{dataset['name']}", headers={"Authorization": user["token"]}
+    ).get_data(as_text=True)
+
+    assert activity_url not in anonymous
+    assert activity_url in logged_in
+    assert f"/pesquisa/groups/{dataset['name']}" not in anonymous
+    assert f"/pesquisa/groups/{dataset['name']}" not in logged_in
+    assert f'href="/organization/{organization["name"]}"' not in anonymous
+    assert f'href="/organization/{organization["name"]}"' in logged_in
+
+
+@pytest.mark.ckan_config("ckan.plugins", "mpb")
+@pytest.mark.usefixtures("with_plugins")
+@pytest.mark.parametrize("path", ["/user/reset", "/user/reset/algum-usuario"])
+def test_password_reset_pages_are_removed(app, path):
+    assert app.get(path).status_code == 404

@@ -118,7 +118,9 @@ def test_categories_facet_appears_when_groups_exist(app):
     )
 
     search_body = app.get(constants.SEARCH_PATH).get_data(as_text=True)
-    group_body = app.get("/group/curriculo").get_data(as_text=True)
+    group_body = app.get(
+        "/group/curriculo", headers={"Authorization": factories.UserWithToken()["token"]}
+    ).get_data(as_text=True)
 
     assert "Grupo temático" in search_body
     assert "Currículo" in search_body
