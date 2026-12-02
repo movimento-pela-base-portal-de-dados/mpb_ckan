@@ -144,6 +144,15 @@ def sync_tema_group(package):
         )
 
 
+def filter_label(field, value):
+    if field == "groups":
+        group = model.Group.get(value)
+        return group.title if group else value
+    if field in c.CHOICE_FACETS:
+        return choice_labels()[field].get(value, value)
+    return value
+
+
 def thematic_groups():
     return toolkit.get_action("group_list")(
         {"ignore_auth": True}, {"all_fields": True, "sort": "title asc"}
@@ -262,4 +271,4 @@ class MpbPlugin(plugins.SingletonPlugin):
     # ITemplateHelpers
 
     def get_helpers(self):
-        return {"mpb_thematic_groups": thematic_groups}
+        return {"mpb_thematic_groups": thematic_groups, "mpb_filter_label": filter_label}

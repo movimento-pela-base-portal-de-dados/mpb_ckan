@@ -10,6 +10,7 @@ mpb-css:
     - css/home.css
     - css/footer.css
     - css/dataset.css
+    - css/search.css
 
 mpb-js:
   output: ckanext-mpb/%(version)s-mpb.js
