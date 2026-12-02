@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Restaura um backup do S3 sobre a stack de produção: os dois bancos do CKAN e os arquivos
+# do volume ckan_storage. Depois reconstrói o índice de busca.
+#
+# Uso:
+#   bin/restore                lista os backups disponíveis
+#   bin/restore STAMP --yes    restaura o backup STAMP (ex.: 20261203T060412Z)
+
+set -euo pipefail
+
+LOG_PREFIX=restore
+# shellcheck source=bin/lib.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+
+main() {
+  region
+  local bucket stamp=${1:-} user db name
+  bucket=$(env_value MPB_DATA_BUCKET)
+  [[ -n ${bucket} ]] || die "MPB_DATA_BUCKET não está no .env"
+
+  if [[ -z ${stamp} ]]; then
+    aws s3 ls "s3://${bucket}/backups/postgresql/" | awk '{print $2}' | tr -d /
+    return
+  fi
+  [[ ${2:-} == --yes ]] || die "isto sobrescreve o banco e os arquivos de produção; confirme com: bin/restore ${stamp} --yes"
+
+  user=$(env_value POSTGRES_USER)
+  WORK=$(mktemp -d "${TMPDIR:-/tmp}/mpb-restore.XXXXXX")
+  trap 'rm -rf "${WORK}"' EXIT
+
+  log "baixando ${stamp}"
+  aws s3 cp --only-show-errors --recursive "s3://${bucket}/backups/postgresql/${stamp}/" "${WORK}/"
+  aws s3 cp --only-show-errors "s3://${bucket}/backups/ckan/${stamp}/ckan_storage.tar.gz" "${WORK}/"
+  for db in CKAN_DB DATASTORE_DB; do
+    [[ -s ${WORK}/$(env_value "${db}").dump ]] || die "o backup ${stamp} não tem o dump de $(env_value "${db}")"
+  done
+  gzip -t "${WORK}/ckan_storage.tar.gz"
+
+  log "parando o portal"
+  compose stop nginx ckan datapusher
+  compose up -d --wait db
+
+  for db in CKAN_DB DATASTORE_DB; do
+    name=$(env_value "${db}")
+    log "restaurando ${name}"
+    compose exec -T db pg_restore -U "${user}" -d "${name}" --clean --if-exists \
+      --single-transaction --exit-on-error < "${WORK}/${name}.dump"
+  done
+
+  log "restaurando os arquivos do ckan_storage"
+  gunzip -c "${WORK}/ckan_storage.tar.gz" |
+    compose run --rm --no-deps -T --entrypoint sh ckan -c \
+      'find /var/lib/ckan -mindepth 1 -maxdepth 1 ! -name webassets -exec rm -rf {} + && tar -C /var/lib/ckan -xf -'
+
+  log "subindo o portal"
+  compose up -d --no-build --wait --wait-timeout 900
+  log "reconstruindo o índice de busca"
+  # shellcheck disable=SC2016
+  compose exec -T ckan sh -c 'ckan -c "$CKAN_INI" search-index rebuild -c'
+  log "concluído: ${stamp} restaurado"
+}
+
+main "$@"

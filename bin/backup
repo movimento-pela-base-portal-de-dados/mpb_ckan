@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Backup da produção para o S3: um dump de cada banco do CKAN e os arquivos do volume
+# ckan_storage. Publica MPB/BackupSuccess ao terminar. Executado pelo timer
+# mpb-ckan-backup, instalado pelo bin/deploy.
+#
+# Uso: bin/backup
+
+set -euo pipefail
+
+LOG_PREFIX=backup
+# shellcheck source=bin/lib.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+
+main() {
+  region
+  local bucket user stamp db name
+  bucket=$(env_value MPB_DATA_BUCKET)
+  [[ -n ${bucket} ]] || die "MPB_DATA_BUCKET não está no .env; confira /mpb/ckan/MPB_DATA_BUCKET e rode o bin/deploy"
+  user=$(env_value POSTGRES_USER)
+  stamp=$(date -u +%Y%m%dT%H%M%SZ)
+  WORK=$(mktemp -d "${TMPDIR:-/tmp}/mpb-backup.XXXXXX")
+  trap 'rm -rf "${WORK}"' EXIT
+
+  for db in CKAN_DB DATASTORE_DB; do
+    name=$(env_value "${db}")
+    log "dump de ${name}"
+    compose exec -T db pg_dump -U "${user}" -Fc "${name}" > "${WORK}/${name}.dump"
+    compose exec -T db pg_restore --list < "${WORK}/${name}.dump" > /dev/null
+    aws s3 cp --only-show-errors "${WORK}/${name}.dump" \
+      "s3://${bucket}/backups/postgresql/${stamp}/${name}.dump"
+  done
+
+  log "arquivos do ckan_storage"
+  compose exec -T ckan tar -C /var/lib/ckan --exclude=./webassets -cf - . |
+    gzip > "${WORK}/ckan_storage.tar.gz"
+  gzip -t "${WORK}/ckan_storage.tar.gz"
+  aws s3 cp --only-show-errors "${WORK}/ckan_storage.tar.gz" \
+    "s3://${bucket}/backups/ckan/${stamp}/ckan_storage.tar.gz"
+
+  aws cloudwatch put-metric-data --region "${AWS_REGION}" \
+    --namespace MPB --metric-name BackupSuccess --value 1
+  log "concluído: ${stamp} em s3://${bucket}/backups/"
+}
+
+main "$@"
