@@ -61,3 +61,9 @@ ACTIVITY_ACTIONS = (
     "group_activity_list",
     "organization_activity_list",
 )
+
+PREFIX_MIN_LENGTH = 3
+SEARCH_QUERY_PARSER = "edismax"
+SOLR_SPECIAL_CHARS = r'([+\-&|!(){}\[\]^"~*?:\\/])'
+SOLR_OPERATORS = ("AND", "OR", "NOT")
+STRUCTURED_QUERY_CHARS = ':"'
