@@ -8,7 +8,7 @@ import ckan.plugins as plugins
 import ckan.plugins.toolkit as toolkit
 from flask import has_request_context
 
-from ckanext.mpb import cli, first_login, privacy, routes, theme
+from ckanext.mpb import cli, first_login, privacy, routes, search, theme
 from ckanext.mpb import constants as c
 
 
@@ -242,7 +242,7 @@ class MpbPlugin(plugins.SingletonPlugin):
         return privacy.filter_shown_dataset(context, pkg_dict)
 
     def before_dataset_search(self, search_params):
-        return privacy.restrict_search_params(search_params)
+        return privacy.restrict_search_params(search.expand_prefix_search(search_params))
 
     def after_dataset_search(self, search_results, search_params):
         return label_facet_items(privacy.filter_search_results(search_results))
