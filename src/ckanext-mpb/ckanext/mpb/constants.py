@@ -36,6 +36,34 @@ PIPELINE_USER_CAPACITY = "editor"
 
 DATASET_TYPE = "pesquisa"
 SEARCH_PATH = "/pesquisas/"
+ACTIVITY_PATHS = {
+    "activity.package_activity": "/pesquisa/activity/<id>",
+    "activity.package_changes": "/pesquisa/changes/<id>",
+    "activity.package_changes_multiple": "/pesquisa/changes_multiple",
+    "activity.package_history": "/pesquisa/<id>/history/<activity_id>",
+    "activity.resource_history": "/pesquisa/<id>/resources/<resource_id>/history/<activity_id>",
+}
+REMOVED_ENDPOINTS = frozenset({"user.request_reset", "user.perform_reset"})
+LOGIN_REQUIRED_ENDPOINTS = frozenset(
+    {
+        "group.index",
+        "group.read",
+        "group.about",
+        "group.admins",
+        "organization.index",
+        "organization.read",
+        "organization.about",
+        "organization.admins",
+        f"{DATASET_TYPE}.groups",
+        "activity.group_activity",
+        "activity.group_changes",
+        "activity.group_changes_multiple",
+        "activity.organization_activity",
+        "activity.organization_changes",
+        "activity.organization_changes_multiple",
+        *ACTIVITY_PATHS,
+    }
+)
 ABOUT_ANCHOR = "sobre"
 
 PESQUISA_FACETS = {

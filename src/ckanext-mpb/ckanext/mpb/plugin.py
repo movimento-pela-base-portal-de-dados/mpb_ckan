@@ -171,6 +171,7 @@ class MpbPlugin(plugins.SingletonPlugin):
     plugins.implements(plugins.ISignal)
     plugins.implements(plugins.IMiddleware, inherit=True)
     plugins.implements(plugins.ITemplateHelpers)
+    plugins.implements(plugins.IBlueprint)
 
     # IConfigurer
 
@@ -266,7 +267,15 @@ class MpbPlugin(plugins.SingletonPlugin):
     def make_middleware(self, app, config):
         app.before_request(first_login.redirect_first_login)
         app.before_request(routes.redirect_about_page)
+        app.before_request(routes.remove_pages)
+        app.before_request(routes.redirect_dataset_pages)
+        app.before_request(routes.require_login)
         return app
+
+    # IBlueprint
+
+    def get_blueprint(self):
+        return [routes.activity_blueprint()]
 
     # ITemplateHelpers
 
