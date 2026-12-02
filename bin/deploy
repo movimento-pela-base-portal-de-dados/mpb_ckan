@@ -1,0 +1,215 @@
+#!/usr/bin/env bash
+# Deploy da stack de produção na EC2, a partir do commit em que o repositório está.
+#
+# Uso:
+#   bin/deploy REGISTRY TAG             gera o .env, sobe as imagens TAG e, se falhar, volta à last-good
+#   bin/deploy --env-only REGISTRY TAG  só gera o .env
+#   bin/deploy --rollback REGISTRY TAG  sobe sem dump nem novo rollback (usado pelo próprio script)
+#
+# REGISTRY é o prefixo das imagens no ECR (<conta>.dkr.ecr.<região>.amazonaws.com/mpb-ckan).
+
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ENV_FILE=${MPB_ENV_FILE:-${ROOT}/.env}
+SSM_PREFIX=${MPB_SSM_PREFIX:-/mpb/ckan}
+STATE_DIR=${MPB_STATE_DIR:-/var/lib/mpb-ckan}
+LAST_GOOD=${STATE_DIR}/last-good
+PREDEPLOY_DIR=${STATE_DIR}/predeploy
+PREDEPLOY_KEEP=5
+EXTRA_KEYS=(CKAN__DATAPUSHER__API_TOKEN)
+
+declare -A ENV=()
+
+log() {
+  echo "[deploy] $*"
+}
+
+die() {
+  echo "[deploy] erro: $*" >&2
+  exit 1
+}
+
+region() {
+  if [[ -z "${AWS_REGION:-}" ]]; then
+    local token
+    token=$(curl -fsS -X PUT http://169.254.169.254/latest/api/token \
+      -H "X-aws-ec2-metadata-token-ttl-seconds: 60")
+    AWS_REGION=$(curl -fsS -H "X-aws-ec2-metadata-token: ${token}" \
+      http://169.254.169.254/latest/meta-data/placement/region)
+    export AWS_REGION
+  fi
+}
+
+compose() {
+  docker compose -p mpb_ckan --project-directory "${ROOT}" --env-file "${ENV_FILE}" \
+    -f "${ROOT}/docker-compose.yml" -f "${ROOT}/docker-compose.aws.yml" "$@"
+}
+
+ssm_values() {
+  local -a names=("$@")
+  local i name value
+  for ((i = 0; i < ${#names[@]}; i += 10)); do
+    while IFS=$'\t' read -r name value; do
+      SSM["${name##*/}"]=${value}
+    done < <(aws ssm get-parameters --region "${AWS_REGION}" --with-decryption \
+      --names "${names[@]:i:10}" --output json |
+      jq -r '.Parameters[] | [.Name, .Value] | @tsv')
+  done
+}
+
+generate_env() {
+  local registry=$1 tag=$2 line key value tmp
+  local -a keys names=()
+  declare -gA SSM=()
+
+  mapfile -t keys < <(grep -oE '^[A-Z][A-Z0-9_]*=' "${ROOT}/.env.example" | tr -d = | grep -v '^TEST_')
+  keys+=("${EXTRA_KEYS[@]}")
+  for key in "${keys[@]}"; do
+    names+=("${SSM_PREFIX}/${key}")
+  done
+  ssm_values "${names[@]}"
+
+  tmp=$(umask 077 && mktemp "${ENV_FILE}.XXXXXX")
+  {
+    while IFS= read -r line; do
+      if [[ ${line} =~ ^([A-Z][A-Z0-9_]*)=(.*)$ ]]; then
+        key=${BASH_REMATCH[1]}
+        value=${BASH_REMATCH[2]}
+        [[ ${key} == TEST_* ]] && continue
+        case ${key} in
+          REGISTRY) value=${registry} ;;
+          IMAGE_TAG) value=${tag} ;;
+          *) [[ -v SSM[${key}] ]] && value=${SSM[${key}]} ;;
+        esac
+        ENV[${key}]=${value}
+        [[ -v SSM[${key}] ]] && line="${key}='${value}'" || line="${key}=${value}"
+      fi
+      printf '%s\n' "${line}"
+    done < "${ROOT}/.env.example"
+    for key in "${EXTRA_KEYS[@]}"; do
+      if [[ -v SSM[${key}] && ${SSM[${key}]} != CHANGE_ME ]]; then
+        ENV[${key}]=${SSM[${key}]}
+        printf "%s='%s'\n" "${key}" "${SSM[${key}]}"
+      fi
+    done
+  } > "${tmp}"
+
+  local -a problems=()
+  for key in "${!SSM[@]}"; do
+    [[ ${SSM[${key}]} == *"'"* ]] && problems+=("${SSM_PREFIX}/${key} tem aspas simples")
+  done
+  for key in "${!ENV[@]}"; do
+    [[ ${ENV[${key}]} == *CHANGE_ME* ]] && problems+=("${key} ainda é CHANGE_ME")
+  done
+  [[ ${ENV[CKAN_DOMAIN]} == localhost ]] && problems+=("defina ${SSM_PREFIX}/CKAN_DOMAIN")
+  [[ ${ENV[CKAN_SYSADMIN_EMAIL]} == *@example.org ]] && problems+=("defina ${SSM_PREFIX}/CKAN_SYSADMIN_EMAIL")
+  if ((${#problems[@]})); then
+    rm -f "${tmp}"
+    printf '[deploy] %s\n' "${problems[@]}" >&2
+    die ".env não gerado"
+  fi
+  mv "${tmp}" "${ENV_FILE}"
+  log ".env gerado com ${#SSM[@]} parâmetros de ${SSM_PREFIX}"
+}
+
+ensure_certificate() {
+  local domain=${ENV[CKAN_DOMAIN]}
+  if [[ -s /etc/letsencrypt/live/${domain}/fullchain.pem ]]; then
+    return
+  fi
+  log "emitindo o certificado de ${domain}"
+  certbot certonly --dns-route53 --non-interactive --agree-tos \
+    --email "${ENV[CKAN_SYSADMIN_EMAIL]}" -d "${domain}"
+}
+
+predeploy_dump() {
+  local tag=$1 file
+  if [[ -z "$(compose ps --status running -q db 2>/dev/null)" ]]; then
+    log "banco ainda não está rodando; sem dump antes do deploy"
+    return
+  fi
+  file=${PREDEPLOY_DIR}/$(date -u +%Y%m%dT%H%M%SZ)-${tag}.sql.gz
+  mkdir -p "${PREDEPLOY_DIR}"
+  log "dump do PostgreSQL em ${file}"
+  compose exec -T db pg_dumpall -U "${ENV[POSTGRES_USER]}" | gzip > "${file}"
+  find "${PREDEPLOY_DIR}" -name '*.sql.gz' | sort -r | tail -n +$((PREDEPLOY_KEEP + 1)) | xargs -r rm -f
+}
+
+check() {
+  local domain=${ENV[CKAN_DOMAIN]} port=${ENV[NGINX_SSLPORT_HOST]} path
+  for path in /api/action/status_show /; do
+    for _ in $(seq 1 10); do
+      if curl -fsS -o /dev/null --max-time 15 --resolve "${domain}:${port}:127.0.0.1" \
+        "https://${domain}:${port}${path}"; then
+        log "ok: ${path}"
+        continue 2
+      fi
+      sleep 6
+    done
+    echo "[deploy] ${path} não respondeu pelo Nginx" >&2
+    return 1
+  done
+}
+
+deploy() {
+  local registry=$1 tag=$2 dump=$3
+  generate_env "${registry}" "${tag}"
+  ensure_certificate
+  log "baixando as imagens ${tag}"
+  aws ecr get-login-password --region "${AWS_REGION}" |
+    docker login --username AWS --password-stdin "${registry%%/*}"
+  compose pull --quiet
+  ((dump)) && predeploy_dump "${tag}"
+  log "subindo a stack"
+  compose up -d --no-build --wait --wait-timeout 900 --remove-orphans
+  check
+}
+
+main() {
+  local rollback=1 env_only=0
+  case ${1:-} in
+    --rollback) rollback=0 && shift ;;
+    --env-only) env_only=1 && shift ;;
+  esac
+  local registry=${1:?informe o REGISTRY} tag=${2:?informe a TAG}
+  region
+
+  if ((env_only)); then
+    generate_env "${registry}" "${tag}"
+    return
+  fi
+
+  local sha status
+  sha=$(git -C "${ROOT}" rev-parse HEAD)
+  log "commit ${sha}, imagens ${registry}:${tag}"
+  set +e
+  (
+    set -e
+    deploy "${registry}" "${tag}" "${rollback}"
+  )
+  status=$?
+  set -e
+
+  if ((status == 0)); then
+    mkdir -p "${STATE_DIR}"
+    echo "${sha} ${registry} ${tag}" > "${LAST_GOOD}"
+    log "concluído; last-good = ${tag}"
+    return
+  fi
+
+  echo "[deploy] falhou (status ${status})" >&2
+  if ((rollback)) && [[ -s ${LAST_GOOD} ]]; then
+    local good_sha good_registry good_tag
+    read -r good_sha good_registry good_tag < "${LAST_GOOD}"
+    if [[ ${good_tag} != "${tag}" ]]; then
+      log "voltando para ${good_tag} (${good_sha})"
+      git -C "${ROOT}" checkout --quiet --detach "${good_sha}"
+      "${ROOT}/bin/deploy" --rollback "${good_registry}" "${good_tag}" ||
+        echo "[deploy] o rollback também falhou" >&2
+    fi
+  fi
+  exit 1
+}
+
+main "$@"

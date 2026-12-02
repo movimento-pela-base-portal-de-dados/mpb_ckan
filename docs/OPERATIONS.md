@@ -122,21 +122,50 @@ volumes ao terminar. Ele não altera a stack de desenvolvimento já em execuçã
 
 ## Automação atual
 
-O CI executa validação de Compose e scripts, testes da extensão, build sem push
-das imagens de produção e smoke test quando aplicável. Nenhum workflow atual
-publica imagens ou faz deploy.
+O CI valida Compose e scripts, roda os testes da extensão e constrói as imagens de produção sem
+publicá-las. O deploy em produção é feito pelo workflow `Release` (ver `docs/CI_CD.md`).
 
-## Pendências para o CD
+## Produção
 
-Antes de criar qualquer workflow de implantação, definir e revisar:
+A stack roda na EC2 em `/opt/mpb_ckan`, com `-f docker-compose.yml -f docker-compose.aws.yml` e o
+projeto Compose `mpb_ckan`. Acesso só por Session Manager; os comandos abaixo rodam como root.
 
-- registro de imagens e autenticação sem chaves AWS estáticas;
-- domínio, certificados e configuração final do Nginx;
-- origem segura das variáveis e segredos de runtime;
-- tag imutável da imagem vinculada ao commit ou release;
-- procedimento de migration, validação pós-deploy e rollback;
-- persistência EBS e rotina de backup/restauração;
-- aprovação de ambiente no GitHub e responsáveis operacionais.
+### Primeiro deploy
 
-Consulte `docs/CI_CD.md` para a fronteira entre CI e CD e o repositório de
-arquitetura para o runbook de produção V1.
+1. Gravar os segredos em `/mpb/ckan/` (são criados pelo mpb-infra como `CHANGE_ME`). As URLs de
+   banco levam as mesmas senhas dos usuários:
+
+   ```bash
+   aws ssm put-parameter --overwrite --type SecureString --name /mpb/ckan/CKAN_DB_PASSWORD --value '...'
+   ```
+
+   `CKAN__DATAPUSHER__API_TOKEN` pode ficar `CHANGE_ME` no primeiro deploy (passo 4).
+2. Conferir que o registro DNS do domínio está na zona do Route 53 liberada para a role da EC2: o
+   `bin/deploy` emite o certificado com `certbot --dns-route53` se ele ainda não existir.
+3. Configurar as variáveis do GitHub (`docs/CI_CD.md`) e rodar o workflow `Release`.
+4. Gerar o token fixo do DataPusher, gravá-lo e rodar o `Release` de novo:
+
+   ```bash
+   cd /opt/mpb_ckan
+   docker compose -p mpb_ckan exec ckan sh -c 'ckan -c "$CKAN_INI" user token add ckan_admin datapusher'
+   aws ssm put-parameter --overwrite --type SecureString --name /mpb/ckan/CKAN__DATAPUSHER__API_TOKEN --value '...'
+   ```
+
+   Enquanto ele for `CHANGE_ME`, o CKAN cria um token novo a cada subida.
+5. Gerar o token do `mpb-pipelines` (`user token add mpb-pipelines publicacao`) e entregá-lo a
+   quem publica as pesquisas.
+
+### Deploy e rollback manuais
+
+```bash
+cd /opt/mpb_ckan
+git fetch --tags origin && git checkout --detach <commit>
+bin/deploy 030223674259.dkr.ecr.us-east-1.amazonaws.com/mpb-ckan sha-<commit>
+```
+
+As imagens `sha-<commit>` precisam estar no ECR (o workflow `Release` as publica). Para voltar a uma
+versão anterior, faça o mesmo com o commit dela, ou rode o `Release` manualmente com esse commit.
+A última versão que passou fica em `/var/lib/mpb-ckan/last-good`, e os dumps feitos antes de cada
+deploy, em `/var/lib/mpb-ckan/predeploy/` (os 5 mais recentes).
+
+`bin/deploy --env-only <registry> <tag>` só gera o `.env`, para conferir os valores.
