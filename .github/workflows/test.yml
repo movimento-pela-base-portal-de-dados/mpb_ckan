@@ -37,6 +37,8 @@ jobs:
           docker compose --env-file .env.example -f docker-compose.yml -f docker-compose.aws.yml config --quiet
       - name: Run operational checks
         run: tests/test_operations.sh
+      - name: Validate deploy environment
+        run: tests/test_deploy_env.sh
       - name: Validate Compose contract
         run: python3 tests/test_compose_contract.py
 
