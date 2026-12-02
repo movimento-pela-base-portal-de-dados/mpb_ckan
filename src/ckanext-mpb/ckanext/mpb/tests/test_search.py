@@ -2,6 +2,7 @@ import pytest
 from ckan.tests import factories
 from ckan.tests.helpers import call_action
 
+from ckanext.mpb.constants import SEARCH_PATH
 from ckanext.mpb.search import expand_prefix_search, prefix_query
 from ckanext.mpb.tests.test_schema import SCHEMA_OPTION, _pesquisa
 
@@ -63,3 +64,24 @@ def test_search_matches_word_prefixes(q, found):
     result = call_action("package_search", q=q)
 
     assert (result["count"] == 1) is found
+
+
+@pytest.mark.ckan_config("ckan.plugins", "mpb scheming_datasets")
+@pytest.mark.ckan_config("scheming.dataset_schemas", SCHEMA_OPTION)
+@pytest.mark.ckan_config("ckan.datasets_per_page", 1)
+@pytest.mark.usefixtures("with_plugins", "clean_db", "clean_index")
+def test_search_page_paginates_in_portuguese(app):
+    organization = factories.Organization()
+    sysadmin = factories.Sysadmin()
+    for name in ("pesquisa-um", "pesquisa-dois"):
+        call_action(
+            "package_create",
+            context={"user": sysadmin["name"]},
+            **_pesquisa(organization["id"], name=name),
+        )
+
+    body = app.get(SEARCH_PATH, query_string={"page": 2}).get_data(as_text=True)
+
+    assert "Mostrando 2–2 de 2 pesquisas" in body
+    assert "‹ Anterior" in body
+    assert "»" not in body

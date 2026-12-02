@@ -17,3 +17,12 @@
 {% endblock %}
 
 {% block package_search_results_api %}{% endblock %}
+
+{% block page_pagination %}
+  {% if page.page_count > 1 %}
+    <nav class="search-pagination" aria-label="Paginação">
+      <p class="search-pagination-range">Mostrando {{ page.first_item }}–{{ page.last_item }} de {{ page.item_count }} pesquisas</p>
+      {{ page.pager(q=q, symbol_previous='‹ Anterior', symbol_next='Próxima ›') }}
+    </nav>
+  {% endif %}
+{% endblock %}
