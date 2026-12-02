@@ -182,13 +182,15 @@ html {
   color: var(--mpb-text);
 }
 
-.search-form-home .search-input {
+.search-form-home .search-input,
+.search-page .search-input {
   display: flex;
   align-items: stretch;
   margin-bottom: 0;
 }
 
-.search-form-home .search-input input {
+.search-form-home .search-input input,
+.search-page .search-input input {
   flex: 1;
   height: auto;
   margin: 0;

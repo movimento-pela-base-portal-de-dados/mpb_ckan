@@ -43,6 +43,7 @@ def _create_pesquisas():
             organization["id"],
             name="mpb-pesquisa-infantil",
             etapa=["educacao_infantil", "ensino_medio"],
+            alavanca="formacao_docente",
             tipo_estudo="guia",
             ano="2023",
         ),
@@ -68,6 +69,7 @@ def test_search_facets_count_and_label_pesquisa_fields():
         "educacao_infantil": (1, "Educação Infantil"),
     }
     assert _facet_items(result, "groups") == {"implementacao_bncc": (2, "Implementação da BNCC")}
+    assert _facet_items(result, "alavanca") == {"formacao_docente": (1, "Formação Docente")}
     assert _facet_items(result, "tipo_estudo") == {
         "estudo_de_caso": (1, "Estudo de caso"),
         "guia": (1, "Guia"),
@@ -94,6 +96,9 @@ def test_search_page_shows_pesquisa_facets(app):
         assert title in body
     assert "Ensino Médio" in body
     assert "Estudo de caso" in body
+    assert "Formação Docente" in body
+    for title in ("Organizações", "Palavras-chave", "Realização"):
+        assert title not in body
     assert "license_id" not in body
     assert "res_format" not in body
 
@@ -115,7 +120,7 @@ def test_categories_facet_appears_when_groups_exist(app):
     search_body = app.get(constants.SEARCH_PATH).get_data(as_text=True)
     group_body = app.get("/group/curriculo").get_data(as_text=True)
 
-    assert "Categorias" in search_body
+    assert "Grupo temático" in search_body
     assert "Currículo" in search_body
     assert "Etapa de ensino" in group_body
     assert "license_id" not in group_body
@@ -148,3 +153,12 @@ def test_home_lists_thematic_groups_in_sections(app):
     assert body.index('class="home-search"') < body.index('class="home-groups"')
     assert f'action="{constants.SEARCH_PATH}"' in body
     assert "Implementação da BNCC" in body
+
+
+@pytest.mark.usefixtures("with_plugins", "clean_db", "clean_index")
+def test_home_theme_cards_open_search_with_filter(app):
+    factories.Group(name="curriculo", title="Currículo")
+
+    body = app.get("/").get_data(as_text=True)
+
+    assert f'href="{constants.SEARCH_PATH}?groups=curriculo"' in body

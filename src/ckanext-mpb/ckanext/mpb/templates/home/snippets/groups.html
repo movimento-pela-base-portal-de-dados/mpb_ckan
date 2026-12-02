@@ -5,7 +5,7 @@
   {% if groups %}
     <div class="groups-row">
       {% for group in groups %}
-        <a href="{{ h.url_for('group.read', id=group.name) }}" class="simple-group-link">
+        <a href="{{ h.url_for(h.default_package_type() ~ '.search', groups=group.name) }}" class="simple-group-link">
           {% if group.image_display_url %}
             <img src="{{ group.image_display_url }}" alt="" class="simple-group-logo">
           {% endif %}

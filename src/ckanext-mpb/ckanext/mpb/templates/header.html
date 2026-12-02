@@ -9,6 +9,7 @@
     <img src="{{ h.url_for_static_or_external(g.site_logo or '/logo-mpb.png') }}" alt="{{ g.site_title }}" title="{{ g.site_title }}" width="65" height="65" fetchpriority="high" />
   </a>
   {% set dataset_type = h.default_package_type() %}
+  {% if request.endpoint != dataset_type ~ '.search' %}
   <button class="header-search-toggle" type="button" aria-expanded="false" aria-controls="header-search" aria-label="{{ _('Search') }}">
     <i class="fa fa-search" aria-hidden="true"></i>
   </button>
@@ -21,6 +22,7 @@
       <button class="btn-search-header" type="submit">Buscar</button>
     </form>
   </div>
+  {% endif %}
 {% endblock %}
 
 {% block header_site_navigation_tabs %}
