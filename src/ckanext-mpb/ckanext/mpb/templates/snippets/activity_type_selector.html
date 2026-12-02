@@ -1,0 +1,34 @@
+{%- set labels = {
+  'new package': 'Nova pesquisa',
+  'changed package': 'Pesquisa alterada',
+  'deleted package': 'Pesquisa excluída',
+  'follow dataset': 'Seguiu a pesquisa',
+  'new resource view': 'Nova visualização de arquivo',
+  'changed resource view': 'Visualização de arquivo alterada',
+  'deleted resource view': 'Visualização de arquivo excluída',
+  'new group': 'Nova categoria',
+  'changed group': 'Categoria alterada',
+  'deleted group': 'Categoria excluída',
+  'follow group': 'Seguiu a categoria',
+  'new organization': 'Nova organização',
+  'changed organization': 'Organização alterada',
+  'deleted organization': 'Organização excluída',
+  'new user': 'Novo usuário',
+  'changed user': 'Usuário alterado',
+  'follow user': 'Seguiu o usuário',
+} -%}
+<div id="activity_types_filter" style="margin-bottom: 15px;" data-module="activity-stream">
+  <label for="activity_types_filter_select" class="form-label">
+    {{ _('Activity type') }}
+  </label>
+  <select id="activity_types_filter_select" class="form-select">
+    <option {% if not activity_types %}selected{% endif %} data-url="{{ h.url_for(blueprint, id=id) }}">
+      {{ _('All activity types') }}
+    </option>
+    {% for type_ in activity_types %}
+      <option {% if activity_type == type_ %}selected{% endif %} data-url="{{ h.url_for(blueprint, id=id, activity_type=type_) }}">
+        {{ labels.get(type_, type_ | capitalize) }}
+      </option>
+    {% endfor %}
+  </select>
+</div>

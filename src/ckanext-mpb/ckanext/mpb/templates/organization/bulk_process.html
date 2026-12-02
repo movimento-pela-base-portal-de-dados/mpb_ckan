@@ -1,0 +1,9 @@
+{% ckan_extends %}
+
+{% block page_heading %}
+  {%- if page.item_count -%}
+    {{ page.item_count }} {{ 'pesquisa' if page.item_count == 1 else 'pesquisas' }}{{ _(" found for \"{query}\"").format(query=q) if q }}
+  {%- else -%}
+    {{ super() }}
+  {%- endif -%}
+{% endblock %}

@@ -1,0 +1,28 @@
+{% ckan_extends %}
+
+{% block wrapper_class %} search-page{% endblock %}
+
+{% block page_primary_action %}{% endblock %}
+
+{% block secondary_content %}
+  <div class="filters">
+    <h2 class="filters-title"><i class="fa fa-filter" aria-hidden="true"></i> Filtros</h2>
+    <div>
+      {% for facet in facet_titles %}
+        {% snippet 'snippets/facet_list.html', title=facet_titles[facet], name=facet, search_facets=search_facets %}
+      {% endfor %}
+    </div>
+    <a class="close no-text hide-filters"><i class="fa fa-times-circle"></i><span class="text">Fechar</span></a>
+  </div>
+{% endblock %}
+
+{% block package_search_results_api %}{% endblock %}
+
+{% block page_pagination %}
+  {% if page.page_count > 1 %}
+    <nav class="search-pagination" aria-label="Paginação">
+      <p class="search-pagination-range">Mostrando {{ page.first_item }}–{{ page.last_item }} de {{ page.item_count }} pesquisas</p>
+      {{ page.pager(q=q, symbol_previous='‹ Anterior', symbol_next='Próxima ›') }}
+    </nav>
+  {% endif %}
+{% endblock %}

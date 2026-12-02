@@ -38,10 +38,6 @@ a.tag:hover {
   box-shadow: none;
 }
 
-.toolbar .breadcrumb a {
-  color: var(--mpb-dark);
-}
-
 body {
   background-color: var(--mpb-white);
   background: var(--mpb-white);
