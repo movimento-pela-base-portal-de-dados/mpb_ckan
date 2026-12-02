@@ -1,0 +1,21 @@
+{% ckan_extends %}
+
+{% block image %}
+  {% if current_user.is_authenticated %}
+    {{ super() }}
+  {% else %}
+    <div class="image">
+      <img src="{{ organization.image_display_url or h.url_for_static('/base/images/placeholder-organization.png') }}" width="200" alt="{{ organization.name }}" />
+    </div>
+  {% endif %}
+{% endblock %}
+
+{% block description %}
+  {% if current_user.is_authenticated or not organization.description %}
+    {{ super() }}
+  {% else %}
+    <p class="description">
+      {{ h.markdown_extract(organization.description, 180) }}
+    </p>
+  {% endif %}
+{% endblock %}
