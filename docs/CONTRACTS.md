@@ -1,7 +1,7 @@
 # Contratos entre repositórios
 
 ## mpb-infra -> mpb-ckan
-A infraestrutura fornece, em `sa-east-1`:
+A infraestrutura fornece, em `us-east-1`:
 
 - **EC2** Amazon Linux 2023 com Docker, plugin Compose, `git`, `jq`, AWS CLI, `certbot` (com timer de renovação e reload do Nginx) e agente SSM. Clone do repositório em `/opt/mpb_ckan`.
 - **Disco**: EBS gp3 criptografado, com `delete_on_termination=false`. Os volumes Docker `pg_data`, `solr_data` e `ckan_storage` ficam nele.
