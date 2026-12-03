@@ -74,4 +74,12 @@ if run "${missing}" > /dev/null 2>&1; then
 fi
 [[ ! -e ${env_file} ]] || fail "gravou o .env mesmo com CHANGE_ME"
 
+for case in \
+  '.["/mpb/ckan/CKAN___API_TOKEN__JWT__ENCODE__SECRET"] = "jwt"' \
+  '.["/mpb/ckan/CKAN_SITE_URL"] = "http://pesquisas.example.org"'; do
+  if run "$(jq "${case}" <<< "${secrets}")" > /dev/null 2>&1; then
+    fail "aceitou ${case}"
+  fi
+done
+
 echo "Deploy env checks passed."

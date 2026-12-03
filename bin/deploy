@@ -104,6 +104,12 @@ generate_env() {
   done
   [[ ${ENV[CKAN_DOMAIN]} == localhost ]] && problems+=("defina ${SSM_PREFIX}/CKAN_DOMAIN")
   [[ ${ENV[CKAN_SYSADMIN_EMAIL]} == *@example.org ]] && problems+=("defina ${SSM_PREFIX}/CKAN_SYSADMIN_EMAIL")
+  [[ ${ENV[CKAN_SITE_URL]} == "https://${ENV[CKAN_DOMAIN]}" ]] ||
+    problems+=("${SSM_PREFIX}/CKAN_SITE_URL deve ser https://${ENV[CKAN_DOMAIN]}")
+  for key in CKAN___API_TOKEN__JWT__ENCODE__SECRET CKAN___API_TOKEN__JWT__DECODE__SECRET; do
+    [[ ${ENV[${key}]} =~ ^(string|file): ]] ||
+      problems+=("${SSM_PREFIX}/${key} deve começar com string: (ou file:)")
+  done
   if ((${#problems[@]})); then
     rm -f "${tmp}"
     printf '[deploy] %s\n' "${problems[@]}" >&2
@@ -111,6 +117,14 @@ generate_env() {
   fi
   mv "${tmp}" "${ENV_FILE}"
   log ".env gerado com ${#SSM[@]} parâmetros de ${SSM_PREFIX}"
+}
+
+wait_cloud_init() {
+  command -v cloud-init > /dev/null || return 0
+  log "esperando o cloud-init terminar"
+  local status=0
+  cloud-init status --wait > /dev/null || status=$?
+  ((status != 1)) || die "o user_data da instância falhou; veja /var/log/cloud-init-output.log"
 }
 
 ensure_certificate() {
@@ -132,7 +146,7 @@ predeploy_dump() {
   file=${PREDEPLOY_DIR}/$(date -u +%Y%m%dT%H%M%SZ)-${tag}.sql.gz
   mkdir -p "${PREDEPLOY_DIR}"
   log "dump do PostgreSQL em ${file}"
-  compose exec -T db pg_dumpall -U "${ENV[POSTGRES_USER]}" | gzip > "${file}"
+  compose exec -T db pg_dumpall --clean --if-exists -U "${ENV[POSTGRES_USER]}" | gzip > "${file}"
   find "${PREDEPLOY_DIR}" -name '*.sql.gz' | sort -r | tail -n +$((PREDEPLOY_KEEP + 1)) | xargs -r rm -f
 }
 
@@ -180,6 +194,7 @@ main() {
     return
   fi
 
+  wait_cloud_init
   local sha status
   sha=$(git -C "${ROOT}" rev-parse HEAD)
   log "commit ${sha}, imagens ${registry}:${tag}"
