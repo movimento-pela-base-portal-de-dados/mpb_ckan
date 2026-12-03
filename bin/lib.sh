@@ -5,6 +5,11 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ENV_FILE=${MPB_ENV_FILE:-${ROOT}/.env}
 # shellcheck disable=SC2034
 STATE_DIR=${MPB_STATE_DIR:-/var/lib/mpb-ckan}
+# shellcheck disable=SC2034
+LAST_GOOD=${STATE_DIR}/last-good
+# shellcheck disable=SC2034
+PREDEPLOY_DIR=${STATE_DIR}/predeploy
+TMP_DIR=${MPB_TMP_DIR:-/var/tmp}
 LOG_PREFIX=${LOG_PREFIX:-$(basename "$0")}
 
 log() {
@@ -25,6 +30,20 @@ region() {
       http://169.254.169.254/latest/meta-data/placement/region)
   fi
   export AWS_REGION
+}
+
+# Uma operação por vez entre bin/deploy, bin/backup e bin/restore.
+lock() {
+  mkdir -p "${STATE_DIR}"
+  exec 9> "${STATE_DIR}/lock"
+  log "esperando outras operações (deploy, backup, restore)"
+  flock -w 1200 9 || die "outra operação ainda em andamento em ${STATE_DIR}/lock"
+}
+
+# Diretório de trabalho no disco, apagado ao sair.
+work_dir() {
+  WORK=$(mktemp -d "${TMP_DIR}/mpb-${LOG_PREFIX}.XXXXXX")
+  trap 'rm -rf "${WORK}"' EXIT
 }
 
 compose() {

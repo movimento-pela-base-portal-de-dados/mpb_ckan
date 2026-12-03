@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Restaura um backup do S3 sobre a stack de produção: os dois bancos do CKAN e os arquivos
-# do volume ckan_storage. Depois reconstrói o índice de busca.
+# Restaura um backup do S3 sobre a stack de produção: recria os dois bancos do CKAN a partir
+# dos dumps, substitui os arquivos do volume ckan_storage e reconstrói o índice de busca.
+# Antes, guarda um dump do banco atual em /var/lib/mpb-ckan/predeploy/.
 #
 # Uso:
-#   bin/restore                lista os backups disponíveis
+#   bin/restore                lista os backups completos
 #   bin/restore STAMP --yes    restaura o backup STAMP (ex.: 20261203T060412Z)
 
 set -euo pipefail
@@ -14,23 +15,27 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
 main() {
   region
-  local bucket stamp=${1:-} user db name
+  local bucket stamp=${1:-} user db name file
   bucket=$(env_value MPB_DATA_BUCKET)
   [[ -n ${bucket} ]] || die "MPB_DATA_BUCKET não está no .env"
 
   if [[ -z ${stamp} ]]; then
-    aws s3 ls "s3://${bucket}/backups/postgresql/" | awk '{print $2}' | tr -d /
+    aws s3 ls --recursive "s3://${bucket}/backups/postgresql/" |
+      awk '$4 ~ /\/VERSION$/ { split($4, path, "/"); print path[3] }'
     return
   fi
   [[ ${2:-} == --yes ]] || die "isto sobrescreve o banco e os arquivos de produção; confirme com: bin/restore ${stamp} --yes"
 
+  lock
   user=$(env_value POSTGRES_USER)
-  WORK=$(mktemp -d "${TMPDIR:-/tmp}/mpb-restore.XXXXXX")
-  trap 'rm -rf "${WORK}"' EXIT
+  work_dir
 
   log "baixando ${stamp}"
   aws s3 cp --only-show-errors --recursive "s3://${bucket}/backups/postgresql/${stamp}/" "${WORK}/"
   aws s3 cp --only-show-errors "s3://${bucket}/backups/ckan/${stamp}/ckan_storage.tar.gz" "${WORK}/"
+  [[ -s ${WORK}/VERSION ]] || die "o backup ${stamp} está incompleto (sem VERSION)"
+  log "versão do backup: $(cat "${WORK}/VERSION")"
+  [[ -s ${LAST_GOOD} ]] && log "versão implantada: $(cat "${LAST_GOOD}")"
   for db in CKAN_DB DATASTORE_DB; do
     [[ -s ${WORK}/$(env_value "${db}").dump ]] || die "o backup ${stamp} não tem o dump de $(env_value "${db}")"
   done
@@ -40,11 +45,17 @@ main() {
   compose stop nginx ckan datapusher
   compose up -d --wait db
 
+  file=${PREDEPLOY_DIR}/$(date -u +%Y%m%dT%H%M%SZ)-prerestore.sql.gz
+  mkdir -p "${PREDEPLOY_DIR}"
+  log "dump do banco atual em ${file}"
+  compose exec -T db pg_dumpall --clean --if-exists -U "${user}" | gzip > "${file}"
+
   for db in CKAN_DB DATASTORE_DB; do
     name=$(env_value "${db}")
-    log "restaurando ${name}"
-    compose exec -T db pg_restore -U "${user}" -d "${name}" --clean --if-exists \
-      --single-transaction --exit-on-error < "${WORK}/${name}.dump"
+    log "recriando ${name}"
+    compose exec -T db dropdb -U "${user}" --if-exists --force "${name}"
+    compose exec -T db pg_restore -U "${user}" -d postgres --create --exit-on-error \
+      < "${WORK}/${name}.dump"
   done
 
   log "restaurando os arquivos do ckan_storage"
