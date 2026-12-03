@@ -9,6 +9,10 @@ trap 'rm -rf "${WORK}"' EXIT
 mkdir -p "${WORK}/bin"
 cat > "${WORK}/bin/aws" <<'AWS'
 #!/usr/bin/env bash
+if [[ -n ${FAKE_SSM_ERROR:-} ]]; then
+  echo "${FAKE_SSM_ERROR}" >&2
+  exit 254
+fi
 names=()
 while [[ $# -gt 0 ]]; do
   if [[ $1 == --names ]]; then
@@ -76,10 +80,16 @@ fi
 
 for case in \
   '.["/mpb/ckan/CKAN___API_TOKEN__JWT__ENCODE__SECRET"] = "jwt"' \
-  '.["/mpb/ckan/CKAN_SITE_URL"] = "http://pesquisas.example.org"'; do
+  '.["/mpb/ckan/CKAN_SITE_URL"] = "http://pesquisas.example.org"' \
+  'del(.["/mpb/ckan/NGINX_SSLPORT_HOST"])'; do
   if run "$(jq "${case}" <<< "${secrets}")" > /dev/null 2>&1; then
     fail "aceitou ${case}"
   fi
 done
+
+output=$(FAKE_SSM_ERROR="AccessDeniedException: ssm:GetParameters" run "${secrets}" 2>&1) &&
+  fail "seguiu com o SSM falhando"
+[[ ${output} == *AccessDeniedException* && ${output} != *CHANGE_ME* ]] ||
+  fail "erro do SSM escondido: ${output}"
 
 echo "Deploy env checks passed."
