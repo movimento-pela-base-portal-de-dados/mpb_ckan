@@ -15,8 +15,6 @@ LOG_PREFIX=deploy
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
 SSM_PREFIX=${MPB_SSM_PREFIX:-/mpb/ckan}
-LAST_GOOD=${STATE_DIR}/last-good
-PREDEPLOY_DIR=${STATE_DIR}/predeploy
 PREDEPLOY_KEEP=5
 EXTRA_KEYS=(CKAN__DATAPUSHER__API_TOKEN MPB_DATA_BUCKET)
 BACKUP_UNIT=mpb-ckan-backup
@@ -194,7 +192,6 @@ deploy() {
   log "subindo a stack"
   compose up -d --no-build --wait --wait-timeout 900 --remove-orphans
   check
-  install_backup_timer
 }
 
 main() {
@@ -212,6 +209,7 @@ main() {
   fi
 
   wait_cloud_init
+  ((rollback)) && lock
   local sha status
   sha=$(git -C "${ROOT}" rev-parse HEAD)
   log "commit ${sha}, imagens ${registry}:${tag}"
@@ -227,6 +225,7 @@ main() {
     mkdir -p "${STATE_DIR}"
     echo "${sha} ${registry} ${tag}" > "${LAST_GOOD}"
     log "concluído; last-good = ${tag}"
+    install_backup_timer
     docker image prune -af --filter until=240h > /dev/null || true
     return
   fi
