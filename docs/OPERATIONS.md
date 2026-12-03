@@ -133,10 +133,13 @@ projeto Compose `mpb_ckan`. Acesso só por Session Manager; os comandos abaixo r
 ### Primeiro deploy
 
 1. Gravar os segredos em `/mpb/ckan/` (são criados pelo mpb-infra como `CHANGE_ME`). As URLs de
-   banco levam as mesmas senhas dos usuários:
+   banco levam as mesmas senhas dos usuários, por isso as senhas devem ser só letras e números
+   (`openssl rand -hex 24`). Os dois segredos `CKAN___API_TOKEN__JWT__*` levam o prefixo `string:`,
+   com o mesmo valor nos dois:
 
    ```bash
    aws ssm put-parameter --overwrite --type SecureString --name /mpb/ckan/CKAN_DB_PASSWORD --value '...'
+   aws ssm put-parameter --overwrite --type SecureString --name /mpb/ckan/CKAN___API_TOKEN__JWT__ENCODE__SECRET --value 'string:...'
    ```
 
    `CKAN__DATAPUSHER__API_TOKEN` pode ficar `CHANGE_ME` no primeiro deploy (passo 4).
@@ -167,5 +170,16 @@ As imagens `sha-<commit>` precisam estar no ECR (o workflow `Release` as publica
 versão anterior, faça o mesmo com o commit dela, ou rode o `Release` manualmente com esse commit.
 A última versão que passou fica em `/var/lib/mpb-ckan/last-good`, e os dumps feitos antes de cada
 deploy, em `/var/lib/mpb-ckan/predeploy/` (os 5 mais recentes).
+
+O rollback troca só as imagens. Se a versão que falhou já migrou o banco, a anterior sobe sobre o
+schema novo. Nesse caso, com o portal parado, restaure o dump de `predeploy/` feito antes dela e
+rode o deploy da versão anterior de novo:
+
+```bash
+cd /opt/mpb_ckan
+docker compose -p mpb_ckan stop nginx ckan datapusher
+gunzip -c /var/lib/mpb-ckan/predeploy/<arquivo>.sql.gz |
+  docker compose -p mpb_ckan exec -T db psql -U postgres -d template1
+```
 
 `bin/deploy --env-only <registry> <tag>` só gera o `.env`, para conferir os valores.

@@ -9,7 +9,7 @@ usam credenciais de cloud.
 
 ## CD (`.github/workflows/release.yml`)
 
-A cada push na `main`, ou manualmente com um commit, branch ou tag:
+A cada push na `main`, ou manualmente com um commit, branch ou tag que esteja na `main`:
 
 1. **Imagens**: `ckan`, `db` e `nginx` são construídas e enviadas ao ECR com a tag `sha-<commit>`.
    Se as três já existem com essa tag, o build é pulado.
