@@ -48,13 +48,13 @@ compose() {
 
 ssm_values() {
   local -a names=("$@")
-  local i name value
+  local i name value json
   for ((i = 0; i < ${#names[@]}; i += 10)); do
+    json=$(aws ssm get-parameters --region "${AWS_REGION}" --with-decryption \
+      --names "${names[@]:i:10}" --output json)
     while IFS=$'\t' read -r name value; do
       SSM["${name##*/}"]=${value}
-    done < <(aws ssm get-parameters --region "${AWS_REGION}" --with-decryption \
-      --names "${names[@]:i:10}" --output json |
-      jq -r '.Parameters[] | [.Name, .Value] | @tsv')
+    done < <(jq -r '.Parameters[] | [.Name, .Value] | @tsv' <<< "${json}")
   done
 }
 
@@ -104,6 +104,8 @@ generate_env() {
   done
   [[ ${ENV[CKAN_DOMAIN]} == localhost ]] && problems+=("defina ${SSM_PREFIX}/CKAN_DOMAIN")
   [[ ${ENV[CKAN_SYSADMIN_EMAIL]} == *@example.org ]] && problems+=("defina ${SSM_PREFIX}/CKAN_SYSADMIN_EMAIL")
+  [[ ${ENV[NGINX_SSLPORT_HOST]} == 443 ]] ||
+    problems+=("${SSM_PREFIX}/NGINX_SSLPORT_HOST deve ser 443 (o Security Group só abre a 443)")
   [[ ${ENV[CKAN_SITE_URL]} == "https://${ENV[CKAN_DOMAIN]}" ]] ||
     problems+=("${SSM_PREFIX}/CKAN_SITE_URL deve ser https://${ENV[CKAN_DOMAIN]}")
   for key in CKAN___API_TOKEN__JWT__ENCODE__SECRET CKAN___API_TOKEN__JWT__DECODE__SECRET; do
@@ -145,8 +147,10 @@ predeploy_dump() {
   fi
   file=${PREDEPLOY_DIR}/$(date -u +%Y%m%dT%H%M%SZ)-${tag}.sql.gz
   mkdir -p "${PREDEPLOY_DIR}"
+  rm -f "${PREDEPLOY_DIR}"/*.partial
   log "dump do PostgreSQL em ${file}"
-  compose exec -T db pg_dumpall --clean --if-exists -U "${ENV[POSTGRES_USER]}" | gzip > "${file}"
+  compose exec -T db pg_dumpall --clean --if-exists -U "${ENV[POSTGRES_USER]}" | gzip > "${file}.partial"
+  mv "${file}.partial" "${file}"
   find "${PREDEPLOY_DIR}" -name '*.sql.gz' | sort -r | tail -n +$((PREDEPLOY_KEEP + 1)) | xargs -r rm -f
 }
 
@@ -210,6 +214,7 @@ main() {
     mkdir -p "${STATE_DIR}"
     echo "${sha} ${registry} ${tag}" > "${LAST_GOOD}"
     log "concluído; last-good = ${tag}"
+    docker image prune -af --filter until=240h > /dev/null || true
     return
   fi
 
@@ -219,7 +224,7 @@ main() {
     read -r good_sha good_registry good_tag < "${LAST_GOOD}"
     if [[ ${good_tag} != "${tag}" ]]; then
       log "voltando para ${good_tag} (${good_sha})"
-      git -C "${ROOT}" checkout --quiet --detach "${good_sha}"
+      git -C "${ROOT}" checkout --quiet --force --detach "${good_sha}"
       "${ROOT}/bin/deploy" --rollback "${good_registry}" "${good_tag}" ||
         echo "[deploy] o rollback também falhou" >&2
     fi

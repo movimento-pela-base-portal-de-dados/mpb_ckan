@@ -71,15 +71,16 @@ jobs:
             exit 0
           fi
           cp .env.example .env
-          docker compose --env-file .env.example build ckan db nginx
-          docker compose --env-file .env.example push ckan db nginx
+          echo "Construindo ${missing[*]}"
+          docker compose --env-file .env.example build "${missing[@]}"
+          docker compose --env-file .env.example push "${missing[@]}"
 
   deploy:
     name: Deploy
     needs: images
     if: vars.CKAN_INSTANCE_ID != ''
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     permissions:
       contents: read
       id-token: write
@@ -95,7 +96,8 @@ jobs:
           aws-region: ${{ vars.AWS_REGION }}
       - name: Deploy on EC2
         run: |
-          .github/scripts/ssm-run.sh deploy "cd /opt/mpb_ckan \
+          .github/scripts/ssm-run.sh deploy "(cloud-init status --wait > /dev/null || true) \
+            && cd /opt/mpb_ckan \
             && git fetch --quiet --tags origin \
             && git checkout --quiet --detach ${SHA} \
             && AWS_REGION=${AWS_REGION} bin/deploy ${REGISTRY} ${IMAGE_TAG}"
