@@ -13,49 +13,78 @@ LOG_PREFIX=restore
 # shellcheck source=bin/lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
+PORTAL_DOWN=0
+PRERESTORE=
+
+on_exit() {
+  local status=$?
+  rm -rf "${WORK:-}"
+  ((status != 0 && PORTAL_DOWN)) || return 0
+  {
+    echo "[restore] a restauração falhou e o portal está parado."
+    if [[ -n ${PRERESTORE} && -s ${PRERESTORE} ]]; then
+      echo "[restore] para voltar ao banco de antes da restauração:"
+      echo "  gunzip -c ${PRERESTORE} | docker compose -p mpb_ckan exec -T db psql -U ${USER_DB} -d template1"
+    fi
+    echo "[restore] depois suba a versão implantada com bin/deploy (last-good: $(cat "${LAST_GOOD}" 2>/dev/null))."
+    echo "[restore] não suba o CKAN sem o banco: ele cria um banco vazio."
+  } >&2
+}
+
 main() {
   region
-  local bucket stamp=${1:-} user db name file
+  local bucket stamp=${1:-} db name backup_sha stamps
   bucket=$(env_value MPB_DATA_BUCKET)
   [[ -n ${bucket} ]] || die "MPB_DATA_BUCKET não está no .env"
 
   if [[ -z ${stamp} ]]; then
-    aws s3 ls --recursive "s3://${bucket}/backups/postgresql/" |
-      awk '$4 ~ /\/VERSION$/ { split($4, path, "/"); print path[3] }'
+    stamps=$(aws s3 ls --recursive "s3://${bucket}/backups/postgresql/" |
+      awk '$4 ~ /\/VERSION$/ { split($4, path, "/"); print path[3] }' || true)
+    [[ -n ${stamps} ]] || die "nenhum backup completo em s3://${bucket}/backups/postgresql/"
+    echo "${stamps}"
     return
   fi
   [[ ${2:-} == --yes ]] || die "isto sobrescreve o banco e os arquivos de produção; confirme com: bin/restore ${stamp} --yes"
 
   lock
-  user=$(env_value POSTGRES_USER)
+  USER_DB=$(env_value POSTGRES_USER)
   work_dir
+  trap on_exit EXIT
+
+  aws s3 cp --only-show-errors "s3://${bucket}/backups/postgresql/${stamp}/VERSION" "${WORK}/VERSION" ||
+    die "backup ${stamp} não encontrado ou incompleto; rode bin/restore sem argumentos para listar"
+  log "versão do backup: $(cat "${WORK}/VERSION")"
+  [[ -s ${LAST_GOOD} ]] && log "versão implantada: $(cat "${LAST_GOOD}")"
+  read -r backup_sha _ < "${WORK}/VERSION"
+  git -C "${ROOT}" merge-base --is-ancestor "${backup_sha}" HEAD 2> /dev/null ||
+    die "o backup é de ${backup_sha}, que não está no commit atual; implante essa versão (ou uma mais nova) antes de restaurar"
 
   log "baixando ${stamp}"
   aws s3 cp --only-show-errors --recursive "s3://${bucket}/backups/postgresql/${stamp}/" "${WORK}/"
   aws s3 cp --only-show-errors "s3://${bucket}/backups/ckan/${stamp}/ckan_storage.tar.gz" "${WORK}/"
-  [[ -s ${WORK}/VERSION ]] || die "o backup ${stamp} está incompleto (sem VERSION)"
-  log "versão do backup: $(cat "${WORK}/VERSION")"
-  [[ -s ${LAST_GOOD} ]] && log "versão implantada: $(cat "${LAST_GOOD}")"
   for db in CKAN_DB DATASTORE_DB; do
-    [[ -s ${WORK}/$(env_value "${db}").dump ]] || die "o backup ${stamp} não tem o dump de $(env_value "${db}")"
+    name=$(env_value "${db}")
+    [[ -n ${name} ]] || die "${db} não está no .env"
+    [[ -s ${WORK}/${name}.dump ]] || die "o backup ${stamp} não tem o dump de ${name}"
   done
   gzip -t "${WORK}/ckan_storage.tar.gz"
 
   log "parando o portal"
+  PORTAL_DOWN=1
   compose stop nginx ckan datapusher
   compose up -d --wait db
 
-  file=${PREDEPLOY_DIR}/$(date -u +%Y%m%dT%H%M%SZ)-prerestore.sql.gz
+  PRERESTORE=${PREDEPLOY_DIR}/$(date -u +%Y%m%dT%H%M%SZ)-prerestore.sql.gz
   mkdir -p "${PREDEPLOY_DIR}"
-  log "dump do banco atual em ${file}"
-  compose exec -T db pg_dumpall --clean --if-exists -U "${user}" | gzip > "${file}.partial"
-  mv "${file}.partial" "${file}"
+  log "dump do banco atual em ${PRERESTORE}"
+  compose exec -T db pg_dumpall --clean --if-exists -U "${USER_DB}" | gzip > "${PRERESTORE}.partial"
+  mv "${PRERESTORE}.partial" "${PRERESTORE}"
 
   for db in CKAN_DB DATASTORE_DB; do
     name=$(env_value "${db}")
     log "recriando ${name}"
-    compose exec -T db dropdb -U "${user}" --if-exists --force "${name}"
-    compose exec -T db pg_restore -U "${user}" -d postgres --create --exit-on-error \
+    compose exec -T db dropdb -U "${USER_DB}" --if-exists --force "${name}"
+    compose exec -T db pg_restore -U "${USER_DB}" -d postgres --create --exit-on-error \
       < "${WORK}/${name}.dump"
   done
 
@@ -66,6 +95,7 @@ main() {
 
   log "subindo o portal"
   compose up -d --no-build --wait --wait-timeout 900
+  PORTAL_DOWN=0
   log "reconstruindo o índice de busca"
   # shellcheck disable=SC2016
   compose exec -T ckan sh -c 'ckan -c "$CKAN_INI" search-index rebuild -c'

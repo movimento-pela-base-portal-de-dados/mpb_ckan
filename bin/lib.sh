@@ -33,11 +33,14 @@ region() {
 }
 
 # Uma operação por vez entre bin/deploy, bin/backup e bin/restore.
+# Com MPB_LOCKED=1, o lock já é de quem chamou (o Release ou o bin/deploy do rollback).
 lock() {
+  [[ -n ${MPB_LOCKED:-} ]] && return 0
   mkdir -p "${STATE_DIR}"
   exec 9> "${STATE_DIR}/lock"
   log "esperando outras operações (deploy, backup, restore)"
-  flock -w 1200 9 || die "outra operação ainda em andamento em ${STATE_DIR}/lock"
+  flock -w 900 9 || die "outra operação ainda em andamento em ${STATE_DIR}/lock"
+  export MPB_LOCKED=1
 }
 
 # Diretório de trabalho no disco, apagado ao sair.
