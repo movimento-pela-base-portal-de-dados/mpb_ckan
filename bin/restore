@@ -48,7 +48,8 @@ main() {
   file=${PREDEPLOY_DIR}/$(date -u +%Y%m%dT%H%M%SZ)-prerestore.sql.gz
   mkdir -p "${PREDEPLOY_DIR}"
   log "dump do banco atual em ${file}"
-  compose exec -T db pg_dumpall --clean --if-exists -U "${user}" | gzip > "${file}"
+  compose exec -T db pg_dumpall --clean --if-exists -U "${user}" | gzip > "${file}.partial"
+  mv "${file}.partial" "${file}"
 
   for db in CKAN_DB DATASTORE_DB; do
     name=$(env_value "${db}")
