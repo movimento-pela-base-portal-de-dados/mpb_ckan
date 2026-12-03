@@ -97,7 +97,7 @@ jobs:
       - name: Deploy on EC2
         run: |
           .github/scripts/ssm-run.sh deploy "(cloud-init status --wait > /dev/null || true) \
-            && cd /opt/mpb_ckan \
-            && git fetch --quiet --tags origin \
-            && git checkout --quiet --detach ${SHA} \
-            && AWS_REGION=${AWS_REGION} bin/deploy ${REGISTRY} ${IMAGE_TAG}"
+            && mkdir -p /var/lib/mpb-ckan && cd /opt/mpb_ckan \
+            && flock -w 900 /var/lib/mpb-ckan/lock env MPB_LOCKED=1 AWS_REGION=${AWS_REGION} sh -c \
+              'git fetch --quiet --tags origin && git checkout --quiet --detach ${SHA} \
+              && bin/deploy ${REGISTRY} ${IMAGE_TAG}'"
