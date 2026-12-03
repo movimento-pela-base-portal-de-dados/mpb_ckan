@@ -1,25 +1,36 @@
-# Separação entre CI e CD
+# CI e CD
 
-## CI desta etapa
+## CI
 
-Pull Requests validam arquivos Compose e scripts, executam testes da extensão,
-constroem as imagens Docker sem publicá-las e podem executar o smoke test da
-stack de desenvolvimento. Os workflows possuem apenas permissão de leitura do
-conteúdo e não usam credenciais de cloud ou registro.
+Pull Requests validam arquivos Compose e scripts, geram o `.env` de produção com um SSM falso
+(`tests/test_deploy_env.sh`), executam testes da extensão, constroem as imagens sem publicá-las e
+podem executar o smoke test da stack de desenvolvimento. Os workflows de CI só leem o conteúdo e não
+usam credenciais de cloud.
 
-## CD futuro
+## CD (`.github/workflows/release.yml`)
 
-Após o merge, o fluxo futuro poderá publicar imagens e implantar a EC2, mas
-isso deve ficar em workflow separado, com aprovação de ambiente e credenciais
-de curta duração. O registro definitivo (ECR, GHCR ou outro) ainda não foi
-decidido e não deve ser presumido nesta etapa.
+A cada push na `main`, ou manualmente com um commit, branch ou tag que esteja na `main`:
 
-Imagens publicadas deverão receber uma tag imutável rastreável ao commit
-(`sha-<commit>`) e, quando houver release, uma tag semântica. `latest` não deve
-ser a única referência usada em produção. Publicação, migrations, atualização
-da EC2, verificações pós-deploy e rollback pertencem ao CD e não estão
-habilitados agora.
+1. **Imagens**: `ckan`, `db` e `nginx` são construídas e enviadas ao ECR com a tag `sha-<commit>`.
+   Se as três já existem com essa tag, o build é pulado.
+2. **Deploy**: por SSM Run Command, a EC2 faz checkout do commit em `/opt/mpb_ckan` e roda
+   `bin/deploy`, que gera o `.env`, emite o certificado na primeira vez, faz dump do PostgreSQL,
+   sobe as imagens e confere o portal pelo Nginx. Se falhar, volta à última versão que passou
+   (`/var/lib/mpb-ckan/last-good`).
 
-Secrets futuros, ainda não criados, dependerão da decisão de registro e do
-método de autenticação AWS. Não usar AWS Access Keys de longa duração nem
-reaproveitar secrets da implantação GCP do baseline.
+A autenticação na AWS é por OIDC, sem chaves fixas. A role confia só na `main` e em tags do
+repositório, por isso os jobs não usam `environment`: com ele, o token do GitHub muda de formato e
+a role recusa.
+
+## Configuração no GitHub
+
+Variáveis do repositório (Settings → Secrets and variables → Actions → Variables):
+
+| Variável | Valor |
+|---|---|
+| `AWS_REGION` | `us-east-1` |
+| `AWS_ROLE_ARN` | `arn:aws:iam::030223674259:role/github-actions-mpb-ckan-role` |
+| `ECR_REGISTRY` | `030223674259.dkr.ecr.us-east-1.amazonaws.com/mpb-ckan` |
+| `CKAN_INSTANCE_ID` | ID da EC2, saída `instance_id` do mpb-infra |
+
+Sem `AWS_ROLE_ARN`, o workflow não roda; sem `CKAN_INSTANCE_ID`, só publica as imagens.

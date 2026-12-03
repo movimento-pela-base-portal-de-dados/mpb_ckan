@@ -9,6 +9,8 @@ A infraestrutura fornece, em `us-east-1`:
 - **Acesso**: administração e deploy por Session Manager. A instância tem a tag `Project=mpb`, exigida pela política do grupo de engenharia para `ssm:StartSession`.
 - **Instance role** com:
   - `ssm:GetParameters` em `/mpb/ckan/*`;
+  - pull no ECR em `mpb-ckan/*`;
+  - Route 53 na zona do domínio, para o `certbot --dns-route53`;
   - `s3:ListBucket`, `s3:GetObject` e `s3:PutObject` em `s3://<mpb-data>/backups/postgresql/*` e `backups/ckan/*`;
   - `logs:CreateLogStream` e `logs:PutLogEvents` nos log groups `/mpb/ckan/*`;
   - `cloudwatch:PutMetricData` no namespace `MPB`;
@@ -18,14 +20,15 @@ A infraestrutura fornece, em `us-east-1`:
 - **Backup**: lifecycle que expira `backups/postgresql/` e `backups/ckan/` após 30 dias. Alarme quando a métrica `MPB/BackupSuccess` não chega em 26 horas.
 - **Monitoramento**: alarmes de status da instância, CPU, memória e disco acima de 80%.
 - **DNS**: registro A do domínio do portal apontando para o Elastic IP.
+- **ECR e OIDC**: repositórios `mpb-ckan/ckan`, `mpb-ckan/db` e `mpb-ckan/nginx`, e a role `github-actions-mpb-ckan-role`, que confia na `main` e nas tags do mpb-ckan e tem push no ECR e `ssm:SendCommand` na EC2.
 
 ## mpb-ckan -> mpb-infra
 A aplicação fornece:
 
 - **Stack**: `docker-compose.yml` com Nginx, CKAN, PostgreSQL, Solr, Redis e DataPusher, todos com healthcheck. Só o Nginx publica porta (`443`).
-- **Imagens**: construídas na EC2 a partir de uma tag do git, com `IMAGE_TAG` igual à tag. O registro (ECR) entra quando a infraestrutura fornecer repositório e OIDC.
-- **Deploy**: script executado na EC2 que gera o `.env` a partir do `.env.example`, trocando cada chave que exista em `/mpb/ckan/` (leitura pelo nome), e recusa subir se restar algum `CHANGE_ME`. Depois faz dump do PostgreSQL, sobe a nova versão, verifica `/api/action/status_show` e a página inicial pelo Nginx e volta à versão anterior em caso de falha.
-- **Certificado**: emissão e renovação pelo `certbot` do host, com desafio DNS no Route 53 (`--dns-route53`, pela role da instância). O Nginx lê os certificados em `/etc/letsencrypt`.
+- **Imagens**: construídas pelo GitHub Actions e enviadas ao ECR com a tag `sha-<commit>`.
+- **Deploy**: `bin/deploy`, executado na EC2 por SSM Run Command. Gera o `.env` a partir do `.env.example`, trocando cada chave que exista em `/mpb/ckan/` (leitura pelo nome), e recusa subir se restar algum `CHANGE_ME`. Depois faz dump do PostgreSQL, sobe a nova versão, verifica `/api/action/status_show` e a página inicial pelo Nginx e volta à versão anterior em caso de falha.
+- **Certificado**: emissão e renovação pelo `certbot` do host, com desafio DNS no Route 53 (`--dns-route53`, pela role da instância). A primeira emissão é feita pelo `bin/deploy`. O Nginx lê os certificados em `/etc/letsencrypt`.
 - **E-mail**: sem SMTP. Contas são criadas por um sysadmin com senha provisória, e a redefinição de senha também é feita por um sysadmin.
 - **Backup**: rotina diária na EC2 que envia `pg_dump` a `backups/postgresql/` e o volume `ckan_storage` a `backups/ckan/`, e publica `MPB/BackupSuccess` a cada execução bem-sucedida. Script de restauração, com reconstrução do índice de busca (`ckan search-index rebuild -c`).
 - **Logs**: Nginx e CKAN enviam logs aos log groups `/mpb/ckan/nginx` e `/mpb/ckan/ckan` pelo driver `awslogs`, definido em `docker-compose.aws.yml`; na EC2 a stack sobe com `-f docker-compose.yml -f docker-compose.aws.yml`.
