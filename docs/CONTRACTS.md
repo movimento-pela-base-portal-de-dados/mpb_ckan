@@ -13,7 +13,7 @@ A infraestrutura fornece, em `us-east-1`:
   - `logs:CreateLogStream` e `logs:PutLogEvents` nos log groups `/mpb/ckan/*`;
   - `cloudwatch:PutMetricData` no namespace `MPB`;
   - `AmazonSSMManagedInstanceCore`.
-- **Parâmetros** em `/mpb/ckan/<CHAVE>`, só para as chaves cujo valor de produção difere do `.env.example`: `CKAN_DOMAIN`, `CKAN_SITE_URL`, portas do Nginx, e-mails e `MPB_DATA_BUCKET` (nome do bucket), como `String`; senhas, URLs de banco com senha, segredos de sessão e JWT, senha do sysadmin e `CKAN__DATAPUSHER__API_TOKEN`, como `SecureString`. Os valores secretos são gravados pela operação, fora do state do Terraform.
+- **Parâmetros** em `/mpb/ckan/<CHAVE>`, só para as chaves cujo valor de produção difere do `.env.example`: `CKAN_DOMAIN`, `CKAN_SITE_URL`, porta HTTPS do Nginx, e-mails e `MPB_DATA_BUCKET` (nome do bucket), como `String`; senhas, URLs de banco com senha, segredos de sessão e JWT, senha do sysadmin e `CKAN__DATAPUSHER__API_TOKEN`, como `SecureString`. Os valores secretos são gravados pela operação, fora do state do Terraform.
 - **Logs**: log groups `/mpb/ckan/nginx` e `/mpb/ckan/ckan`, com retenção de 14 dias.
 - **Backup**: lifecycle que expira `backups/postgresql/` e `backups/ckan/` após 30 dias. Alarme quando a métrica `MPB/BackupSuccess` não chega em 26 horas.
 - **Monitoramento**: alarmes de status da instância, CPU, memória e disco acima de 80%.

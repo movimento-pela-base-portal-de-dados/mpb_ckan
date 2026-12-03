@@ -64,7 +64,7 @@ def render(*filenames: str) -> dict:
     result = subprocess.run(command, cwd=ROOT, text=True, capture_output=True, check=False)
     if result.returncode != 0:
         hint = "\nExecute: cp .env.example .env" if not (ROOT / ".env").exists() else ""
-        raise ContractError(f"Falha ao renderizar {filenames}:\n{result.stderr}{hint}")
+        raise ContractError(f"Falha ao renderizar {' + '.join(filenames)}:\n{result.stderr}{hint}")
     return json.loads(result.stdout)
 
 
