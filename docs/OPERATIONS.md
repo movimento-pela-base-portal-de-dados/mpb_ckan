@@ -162,9 +162,13 @@ projeto Compose `mpb_ckan`. Acesso só por Session Manager; os comandos abaixo r
 
 ```bash
 cd /opt/mpb_ckan
-git fetch --tags origin && git checkout --detach <commit>
-bin/deploy 030223674259.dkr.ecr.us-east-1.amazonaws.com/mpb-ckan sha-<commit>
+flock /var/lib/mpb-ckan/lock env MPB_LOCKED=1 sh -c 'git fetch --tags origin \
+  && git checkout --detach <commit> \
+  && bin/deploy 030223674259.dkr.ecr.us-east-1.amazonaws.com/mpb-ckan sha-<commit>'
 ```
+
+O `flock` segura o lock desde o checkout, para um backup ou uma restauração em andamento não ver o
+repositório mudar no meio.
 
 As imagens `sha-<commit>` precisam estar no ECR (o workflow `Release` as publica). Para voltar a uma
 versão anterior, faça o mesmo com o commit dela, ou rode o `Release` manualmente com esse commit.
@@ -210,5 +214,7 @@ bin/restore 20261203T060412Z --yes
 O `bin/restore` para o Nginx, o CKAN e o DataPusher, guarda um dump do banco atual em
 `/var/lib/mpb-ckan/predeploy/`, recria os dois bancos a partir do backup, substitui os arquivos do
 `ckan_storage`, sobe a stack e reconstrói o índice de busca. Um backup de uma versão anterior pode ser
-restaurado na versão atual: ao subir, o CKAN aplica as migrations que faltam. Teste a restauração
+restaurado na versão atual: ao subir, o CKAN aplica as migrations que faltam. Um backup de uma versão
+mais nova que a implantada é recusado. Se a restauração falhar no meio, o portal fica parado e o
+script mostra como voltar ao banco de antes. Teste a restauração
 depois do primeiro backup e sempre que mudar a versão do PostgreSQL.

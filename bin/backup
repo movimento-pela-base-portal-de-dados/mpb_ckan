@@ -32,7 +32,7 @@ main() {
   done
 
   log "arquivos do ckan_storage"
-  compose exec -T ckan sh -c \
+  compose run --rm --no-deps -T --entrypoint sh ckan -c \
     'tar --warning=no-file-changed -C /var/lib/ckan --exclude=./webassets -cf - .; [ $? -le 1 ]' |
     gzip | aws s3 cp --only-show-errors - "s3://${bucket}/backups/ckan/${stamp}/ckan_storage.tar.gz"
 
