@@ -1,0 +1,58 @@
+{% ckan_extends %}
+
+{% block search_input %}
+  {% if type == 'pesquisa' %}
+    <div class="search-input form-group">
+      <input id="field-giant-search" type="text" class="form-control" name="q" value="{{ query }}" autocomplete="off" placeholder="Ex.: matrículas no ensino médio" aria-label="Buscar pesquisas" />
+      <button class="btn-search-home" type="submit" aria-label="Buscar">
+        <i class="fa fa-search" aria-hidden="true"></i>
+      </button>
+    </div>
+  {% else %}
+    {{ super() }}
+  {% endif %}
+{% endblock %}
+
+{% block search_facets %}
+  {% if type == 'pesquisa' %}
+    {% if facets %}
+      {% if facets.fields %}
+        <div class="filter-list">
+          {% for field in facets.fields %}
+            <div class="filter-group">
+              <span class="facet">{{ facets.titles.get(field) }}</span>
+              {% for value in facets.fields[field] %}
+                {% set label = h.mpb_filter_label(field, value) %}
+                <span class="filtered pill">
+                  {{ label }}
+                  <a href="{{ facets.remove_field(field, value) }}" class="remove" title="Remover" aria-label="Remover {{ label }}"><i class="fa fa-times" aria-hidden="true"></i></a>
+                </span>
+              {% endfor %}
+            </div>
+          {% endfor %}
+          <a class="filter-clear" href="{{ h.url_for(type ~ '.search', q=query or None, sort=sorting_selected or None) }}">Limpar filtros</a>
+        </div>
+      {% endif %}
+      <a class="show-filters btn btn-default">{{ _('Filter Results') }}</a>
+    {% endif %}
+  {% else %}
+    {{ super() }}
+  {% endif %}
+{% endblock %}
+
+{% block search_title %}
+  {% if type == 'pesquisa' and not error %}
+    <h1>
+      {%- if count == 0 -%}
+        Nenhuma pesquisa encontrada
+      {%- elif count == 1 -%}
+        1 pesquisa encontrada
+      {%- else -%}
+        {{ h.localised_number(count) }} pesquisas encontradas
+      {%- endif -%}
+      {%- if query %} para “{{ query }}”{% endif -%}
+    </h1>
+  {% else %}
+    {{ super() }}
+  {% endif %}
+{% endblock %}

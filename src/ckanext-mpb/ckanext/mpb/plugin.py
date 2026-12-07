@@ -8,7 +8,7 @@ import ckan.plugins as plugins
 import ckan.plugins.toolkit as toolkit
 from flask import has_request_context
 
-from ckanext.mpb import cli, first_login, privacy, routes, theme
+from ckanext.mpb import cli, first_login, privacy, routes, search, theme
 from ckanext.mpb import constants as c
 
 
@@ -144,6 +144,15 @@ def sync_tema_group(package):
         )
 
 
+def filter_label(field, value):
+    if field == "groups":
+        group = model.Group.get(value)
+        return group.title if group else value
+    if field in c.CHOICE_FACETS:
+        return choice_labels()[field].get(value, value)
+    return value
+
+
 def thematic_groups():
     return toolkit.get_action("group_list")(
         {"ignore_auth": True}, {"all_fields": True, "sort": "title asc"}
@@ -233,7 +242,7 @@ class MpbPlugin(plugins.SingletonPlugin):
         return privacy.filter_shown_dataset(context, pkg_dict)
 
     def before_dataset_search(self, search_params):
-        return privacy.restrict_search_params(search_params)
+        return privacy.restrict_search_params(search.expand_prefix_search(search_params))
 
     def after_dataset_search(self, search_results, search_params):
         return label_facet_items(privacy.filter_search_results(search_results))
@@ -262,4 +271,4 @@ class MpbPlugin(plugins.SingletonPlugin):
     # ITemplateHelpers
 
     def get_helpers(self):
-        return {"mpb_thematic_groups": thematic_groups}
+        return {"mpb_thematic_groups": thematic_groups, "mpb_filter_label": filter_label}
