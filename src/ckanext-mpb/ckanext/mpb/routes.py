@@ -1,4 +1,5 @@
 import ckan.plugins.toolkit as toolkit
+from flask import Blueprint
 
 from ckanext.mpb import constants as c
 
@@ -17,6 +18,43 @@ def add_search_rule(sender, blueprint):
             strict_slashes=False,
         ),
     )
+
+
+def add_activity_rules(state):
+    for endpoint, path in c.ACTIVITY_PATHS.items():
+        state.app.add_url_rule(path, endpoint)
+
+
+def activity_blueprint():
+    blueprint = Blueprint("mpb_activity_paths", __name__)
+    blueprint.record(add_activity_rules)
+    return blueprint
+
+
+def redirect_dataset_pages():
+    endpoint = toolkit.request.endpoint
+    if endpoint == "dataset.search":
+        path = c.SEARCH_PATH
+    elif endpoint == "dataset.read":
+        path = toolkit.url_for(f"{c.DATASET_TYPE}.read", id=toolkit.request.view_args["id"])
+    elif endpoint in c.ACTIVITY_PATHS and toolkit.request.path.startswith("/dataset/"):
+        path = toolkit.url_for(endpoint, **toolkit.request.view_args)
+    else:
+        return None
+    query = toolkit.request.query_string.decode()
+    return toolkit.redirect_to(path + (f"?{query}" if query else ""))
+
+
+def remove_pages():
+    if toolkit.request.endpoint in c.REMOVED_ENDPOINTS:
+        return toolkit.abort(404)
+    return None
+
+
+def require_login():
+    if toolkit.request.endpoint in c.LOGIN_REQUIRED_ENDPOINTS and toolkit.current_user.is_anonymous:
+        return toolkit.redirect_to("user.login", came_from=toolkit.request.full_path.rstrip("?"))
+    return None
 
 
 def redirect_about_page():
