@@ -9,14 +9,16 @@ usam credenciais de cloud.
 
 ## CD (`.github/workflows/release.yml`)
 
-A cada push na `main`, ou manualmente com um commit, branch ou tag que esteja na `main`:
+Quando o `CKAN CI` de um push na `main` termina com sucesso, ou manualmente com um commit, branch ou
+tag que esteja na `main`:
 
 1. **Imagens**: `ckan`, `db` e `nginx` são construídas e enviadas ao ECR com a tag `sha-<commit>`.
    Se as três já existem com essa tag, o build é pulado.
 2. **Deploy**: por SSM Run Command, a EC2 faz checkout do commit em `/opt/mpb_ckan` e roda
    `bin/deploy`, que gera o `.env`, emite o certificado na primeira vez, faz dump do PostgreSQL,
    sobe as imagens e confere o portal pelo Nginx. Se falhar, volta à última versão que passou
-   (`/var/lib/mpb-ckan/last-good`).
+   (`/var/lib/mpb-ckan/last-good`). Um deploy por vez na EC2: o próximo espera o lock
+   `/var/lib/mpb-ckan/lock`, mesmo que o job anterior tenha sido cancelado no GitHub.
 
 A autenticação na AWS é por OIDC, sem chaves fixas. A role confia só na `main` e em tags do
 repositório, por isso os jobs não usam `environment`: com ele, o token do GitHub muda de formato e

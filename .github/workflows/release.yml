@@ -1,7 +1,9 @@
 name: Release
 
 on:
-  push:
+  workflow_run:
+    workflows: [CKAN CI]
+    types: [completed]
     branches: [main]
   workflow_dispatch:
     inputs:
@@ -24,7 +26,10 @@ env:
 jobs:
   images:
     name: Build and push images
-    if: vars.AWS_ROLE_ARN != '' && github.ref == 'refs/heads/main'
+    if: >-
+      vars.AWS_ROLE_ARN != '' && github.ref == 'refs/heads/main'
+      && (github.event_name == 'workflow_dispatch'
+        || (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success'))
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -36,11 +41,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.ref || github.sha }}
+          ref: ${{ inputs.ref || github.event.workflow_run.head_sha }}
           fetch-depth: 0
       - name: Check that the commit is on main
         env:
-          REF: ${{ inputs.ref || github.sha }}
+          REF: ${{ inputs.ref || github.event.workflow_run.head_sha }}
         run: |
           if ! git merge-base --is-ancestor HEAD origin/main; then
             echo "::error::${REF} não está na main; só commits da main vão para produção."
@@ -97,7 +102,7 @@ jobs:
       - name: Deploy on EC2
         run: |
           .github/scripts/ssm-run.sh deploy "(cloud-init status --wait > /dev/null || true) \
-            && cd /opt/mpb_ckan \
-            && git fetch --quiet --tags origin \
-            && git checkout --quiet --detach ${SHA} \
-            && AWS_REGION=${AWS_REGION} bin/deploy ${REGISTRY} ${IMAGE_TAG}"
+            && mkdir -p /var/lib/mpb-ckan && cd /opt/mpb_ckan \
+            && flock -w 900 /var/lib/mpb-ckan/lock env MPB_LOCKED=1 AWS_REGION=${AWS_REGION} sh -c \
+              'git fetch --quiet --tags origin && git checkout --quiet --detach ${SHA} \
+              && bin/deploy ${REGISTRY} ${IMAGE_TAG}'"
