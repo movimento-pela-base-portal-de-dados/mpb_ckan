@@ -42,7 +42,8 @@ secrets='{
   "/mpb/ckan/CKAN___API_TOKEN__JWT__DECODE__SECRET": "string:jwt",
   "/mpb/ckan/CKAN_SYSADMIN_PASSWORD": "admin",
   "/mpb/ckan/CKAN_SYSADMIN_EMAIL": "admin@movimentopelabase.org.br",
-  "/mpb/ckan/CKAN__DATAPUSHER__API_TOKEN": "CHANGE_ME"
+  "/mpb/ckan/CKAN__DATAPUSHER__API_TOKEN": "CHANGE_ME",
+  "/mpb/ckan/MPB_DATA_BUCKET": "mpb-portal-dados-prod"
 }'
 
 run() {
@@ -63,6 +64,7 @@ grep -qx "CKAN_DOMAIN='pesquisas.example.org'" "${env_file}" || fail "CKAN_DOMAI
 grep -qx "POSTGRES_PASSWORD='pg secret#1'" "${env_file}" || fail "valor com espaço e #"
 grep -q "^TEST_" "${env_file}" && fail "chaves TEST_ no .env de produção"
 grep -q "^CKAN__DATAPUSHER__API_TOKEN=" "${env_file}" && fail "token do DataPusher CHANGE_ME no .env"
+grep -qx "MPB_DATA_BUCKET='mpb-portal-dados-prod'" "${env_file}" || fail "MPB_DATA_BUCKET"
 [[ $(stat -c %a "${env_file}") == 600 ]] || fail "permissão do .env"
 docker compose --env-file "${env_file}" -f "${ROOT}/docker-compose.yml" -f "${ROOT}/docker-compose.aws.yml" \
   config > /dev/null 2>&1 || fail ".env inválido para o Compose"

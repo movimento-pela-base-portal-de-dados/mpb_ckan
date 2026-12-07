@@ -10,41 +10,16 @@
 
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-ENV_FILE=${MPB_ENV_FILE:-${ROOT}/.env}
+LOG_PREFIX=deploy
+# shellcheck source=bin/lib.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+
 SSM_PREFIX=${MPB_SSM_PREFIX:-/mpb/ckan}
-STATE_DIR=${MPB_STATE_DIR:-/var/lib/mpb-ckan}
-LAST_GOOD=${STATE_DIR}/last-good
-PREDEPLOY_DIR=${STATE_DIR}/predeploy
 PREDEPLOY_KEEP=5
-EXTRA_KEYS=(CKAN__DATAPUSHER__API_TOKEN)
+EXTRA_KEYS=(CKAN__DATAPUSHER__API_TOKEN MPB_DATA_BUCKET)
+BACKUP_UNIT=mpb-ckan-backup
 
 declare -A ENV=()
-
-log() {
-  echo "[deploy] $*"
-}
-
-die() {
-  echo "[deploy] erro: $*" >&2
-  exit 1
-}
-
-region() {
-  if [[ -z "${AWS_REGION:-}" ]]; then
-    local token
-    token=$(curl -fsS -X PUT http://169.254.169.254/latest/api/token \
-      -H "X-aws-ec2-metadata-token-ttl-seconds: 60")
-    AWS_REGION=$(curl -fsS -H "X-aws-ec2-metadata-token: ${token}" \
-      http://169.254.169.254/latest/meta-data/placement/region)
-    export AWS_REGION
-  fi
-}
-
-compose() {
-  docker compose -p mpb_ckan --project-directory "${ROOT}" --env-file "${ENV_FILE}" \
-    -f "${ROOT}/docker-compose.yml" -f "${ROOT}/docker-compose.aws.yml" "$@"
-}
 
 ssm_values() {
   local -a names=("$@")
@@ -170,6 +145,41 @@ check() {
   done
 }
 
+write_unit() {
+  local file=$1 content=$2
+  if [[ ! -f ${file} || "$(cat "${file}")" != "${content}" ]]; then
+    printf '%s\n' "${content}" > "${file}"
+    UNITS_CHANGED=1
+  fi
+}
+
+install_backup_timer() {
+  local dir=${MPB_SYSTEMD_DIR:-/etc/systemd/system}
+  UNITS_CHANGED=0
+  write_unit "${dir}/${BACKUP_UNIT}.service" "[Unit]
+Description=Backup do portal MPB (PostgreSQL e arquivos) para o S3
+After=docker.service
+
+[Service]
+Type=oneshot
+Environment=HOME=/root
+ExecStart=${ROOT}/bin/backup"
+  write_unit "${dir}/${BACKUP_UNIT}.timer" "[Unit]
+Description=Backup diário do portal MPB
+
+[Timer]
+OnCalendar=*-*-* 06:00:00 UTC
+RandomizedDelaySec=15m
+Persistent=true
+
+[Install]
+WantedBy=timers.target"
+  if ((UNITS_CHANGED)); then
+    systemctl daemon-reload
+  fi
+  systemctl enable --now --quiet "${BACKUP_UNIT}.timer"
+}
+
 deploy() {
   local registry=$1 tag=$2 dump=$3
   generate_env "${registry}" "${tag}"
@@ -199,6 +209,7 @@ main() {
   fi
 
   wait_cloud_init
+  lock
   local sha status
   sha=$(git -C "${ROOT}" rev-parse HEAD)
   log "commit ${sha}, imagens ${registry}:${tag}"
@@ -214,6 +225,7 @@ main() {
     mkdir -p "${STATE_DIR}"
     echo "${sha} ${registry} ${tag}" > "${LAST_GOOD}"
     log "concluído; last-good = ${tag}"
+    install_backup_timer
     docker image prune -af --filter until=240h > /dev/null || true
     return
   fi
