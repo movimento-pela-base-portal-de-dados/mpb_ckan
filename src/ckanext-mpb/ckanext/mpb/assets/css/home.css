@@ -122,8 +122,8 @@ html {
   padding-bottom: 0;
   border-bottom: 0;
   font-family: var(--mpb-font-text);
-  font-size: 5.6rem;
-  line-height: 6rem;
+  font-size: var(--mpb-fs-display);
+  line-height: var(--mpb-lh-display);
   font-weight: 900;
   color: var(--mpb-text);
 }
@@ -131,8 +131,8 @@ html {
 .home-hero h2 {
   margin: 0;
   font-family: var(--mpb-font-support);
-  font-size: 1.6rem;
-  line-height: 2.4rem;
+  font-size: var(--mpb-fs-body);
+  line-height: var(--mpb-lh-body);
   color: var(--mpb-text);
 }
 
@@ -176,8 +176,8 @@ html {
   padding-bottom: 0;
   border-bottom: 0;
   font-family: var(--mpb-font-text);
-  font-size: 5.6rem;
-  line-height: 6rem;
+  font-size: var(--mpb-fs-display);
+  line-height: var(--mpb-lh-display);
   font-weight: 900;
   color: var(--mpb-text);
 }
@@ -197,7 +197,7 @@ html {
   padding: 15px;
   border-right: 0;
   border-radius: 0;
-  font-size: 1.6rem;
+  font-size: var(--mpb-fs-body);
 }
 
 .btn-search-home {
@@ -240,7 +240,8 @@ html {
 .home-groups-title {
   margin: 0 0 20px;
   font-family: var(--mpb-font-support);
-  font-size: 2.4rem;
+  font-size: var(--mpb-fs-title);
+  line-height: var(--mpb-lh-title);
   font-weight: 700;
   color: var(--mpb-text);
 }
@@ -299,8 +300,8 @@ html {
   display: block;
   margin: 0 0 8px;
   font-family: var(--mpb-font-text);
-  font-size: 1.8rem;
-  line-height: 2.4rem;
+  font-size: var(--mpb-fs-subtitle);
+  line-height: var(--mpb-lh-subtitle);
   font-weight: 700;
   color: var(--mpb-text);
   text-decoration-color: var(--mpb-yellow);
@@ -317,7 +318,8 @@ html {
 .simple-group-count {
   display: block;
   margin-top: auto;
-  font-size: 1.3rem;
+  font-size: var(--mpb-fs-caption);
+  line-height: var(--mpb-lh-caption);
   font-weight: 600;
   color: var(--mpb-neutral-600);
 }
@@ -390,17 +392,17 @@ html {
   padding-bottom: 0;
   border-bottom: 0;
   font-family: var(--mpb-font-text);
-  font-size: 5.6rem;
-  line-height: 6rem;
+  font-size: var(--mpb-fs-display);
+  line-height: var(--mpb-lh-display);
   font-weight: 900;
   color: var(--mpb-text);
 }
 
 .home-about-text p {
   font-family: var(--mpb-font-support);
-  font-size: 1.6rem;
+  font-size: var(--mpb-fs-body);
   font-weight: 400;
-  line-height: 1.5;
+  line-height: var(--mpb-lh-body);
   color: var(--mpb-body-text);
   text-align: left;
 }

@@ -16,3 +16,4 @@ mpb-js:
   output: ckanext-mpb/%(version)s-mpb.js
   contents:
     - js/header.js
+    - js/dataset.js

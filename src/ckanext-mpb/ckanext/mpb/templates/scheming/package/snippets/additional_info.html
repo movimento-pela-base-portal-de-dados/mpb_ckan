@@ -1,35 +1,46 @@
-{% ckan_extends %}
+{%- set exclude_fields = ['id', 'title', 'name', 'notes', 'ano', 'tema', 'license_id', 'owner_org'] -%}
 
-{% block package_additional_info %}
-  {%- set exclude_fields = ['id', 'title', 'name', 'license_id', 'owner_org'] -%}
-  {%- for field in schema.dataset_fields -%}
-    {%- if field.field_name == 'tag_string' and pkg_dict.tags -%}
-      <tr>
-        <th scope="row" class="dataset-label">{{ h.scheming_language_text(field.label) }}</th>
-        <td class="dataset-details">
-          {%- for tag in pkg_dict.tags -%}
-            <a href="{{ h.url_for('pesquisa.search', tags=tag.name) }}">{{ tag.display_name }}</a>{% if not loop.last %}, {% endif %}
-          {%- endfor -%}
-        </td>
-      </tr>
-    {%- elif field.field_name not in exclude_fields
-        and field.display_snippet is not none
-        and not field.mpb_search_only
-        and (not field.mpb_private or field.field_name in pkg_dict) -%}
-      <tr>
-        <th scope="row" class="dataset-label">{{
-          h.scheming_language_text(field.label) }}</th>
-        <td class="dataset-details"{%
-          if field.display_property %} property="{{ field.display_property
-          }}"{% endif %}>{%- snippet 'scheming/snippets/display_field.html',
-          field=field, data=pkg_dict, schema=schema -%}</td>
-      </tr>
-    {%- endif -%}
-  {%- endfor -%}
-  {% if h.check_access('package_update',{'id':pkg_dict.id}) %}
-    <tr>
-      <th scope="row" class="dataset-label">{{ _("State") }}</th>
-      <td class="dataset-details">{{ _(pkg_dict.state) }}</td>
-    </tr>
-  {% endif %}
-{% endblock %}
+<section class="additional-info">
+  <dl class="dataset-fields">
+    {%- for field in schema.dataset_fields -%}
+      {%- if field.field_name == 'tag_string' and pkg_dict.tags -%}
+        <div class="dataset-field">
+          <dt class="dataset-label">{{ h.scheming_language_text(field.label) }}</dt>
+          <dd class="dataset-details">
+            {%- for tag in pkg_dict.tags -%}
+              <a href="{{ h.url_for('pesquisa.search', tags=tag.name) }}">{{ tag.display_name }}</a>{% if not loop.last %}, {% endif %}
+            {%- endfor -%}
+          </dd>
+        </div>
+      {%- elif field.field_name not in exclude_fields
+          and field.display_snippet is not none
+          and not field.mpb_search_only
+          and (not field.mpb_private or field.field_name in pkg_dict) -%}
+        <div class="dataset-field">
+          <dt class="dataset-label">{{ h.scheming_language_text(field.label) }}</dt>
+          <dd class="dataset-details"{% if field.display_property %} property="{{ field.display_property }}"{% endif %}>
+            {%- snippet 'scheming/snippets/display_field.html', field=field, data=pkg_dict, schema=schema -%}
+          </dd>
+        </div>
+      {%- endif -%}
+    {%- endfor -%}
+    {% if pkg_dict.license_title %}
+      <div class="dataset-field">
+        <dt class="dataset-label">Licença</dt>
+        <dd class="dataset-details">
+          {% if pkg_dict.license_url %}
+            <a href="{{ pkg_dict.license_url }}" rel="dc:rights" target="_blank">{{ pkg_dict.license_title }}</a>
+          {% else %}
+            {{ pkg_dict.license_title }}
+          {% endif %}
+        </dd>
+      </div>
+    {% endif %}
+    {% if h.check_access('package_update', {'id': pkg_dict.id}) %}
+      <div class="dataset-field">
+        <dt class="dataset-label">{{ _("State") }}</dt>
+        <dd class="dataset-details">{{ _(pkg_dict.state) }}</dd>
+      </div>
+    {% endif %}
+  </dl>
+</section>
