@@ -32,7 +32,8 @@ main() {
   done
 
   log "arquivos do ckan_storage"
-  compose run --rm --no-deps -T --entrypoint sh ckan -c \
+  docker run --rm --log-driver none -v mpb_ckan_ckan_storage:/var/lib/ckan:ro \
+    --entrypoint sh "$(env_value REGISTRY)/ckan:$(env_value IMAGE_TAG)" -c \
     'tar --warning=no-file-changed -C /var/lib/ckan --exclude=./webassets -cf - .; [ $? -le 1 ]' |
     gzip | aws s3 cp --only-show-errors - "s3://${bucket}/backups/ckan/${stamp}/ckan_storage.tar.gz"
 
