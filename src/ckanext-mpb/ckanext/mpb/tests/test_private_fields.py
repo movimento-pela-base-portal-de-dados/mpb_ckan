@@ -248,9 +248,13 @@ def test_dataset_page_hides_private_values(app, portal):
 
 
 PRIVATE_LABELS = [
-    f'<dt class="dataset-label">{field["label"]}</dt>'
+    label
     for field in privacy._schema()["dataset_fields"]
     if field.get("mpb_private")
+    for label in (
+        f'<dt class="dataset-label">{field["label"]}</dt>',
+        f'<th class="dataset-label" scope="row">{field["label"]}</th>',
+    )
 ]
 
 
@@ -276,7 +280,7 @@ def test_dataset_page_shows_private_labels_to_members(app, portal):
     body = _get(app, portal, "member", f"/pesquisa/{portal['dataset']['name']}")
 
     assert "Objetivo" in body
-    assert '<dt class="dataset-label">Objetivo</dt>' in body
+    assert '<th class="dataset-label" scope="row">Objetivo</th>' in body
     assert "tag-list" not in body
     assert "Termos de busca" not in body
 

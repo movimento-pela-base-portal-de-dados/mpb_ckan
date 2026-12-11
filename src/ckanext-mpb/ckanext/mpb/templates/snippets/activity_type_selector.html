@@ -17,13 +17,13 @@
   'changed user': 'Usuário alterado',
   'follow user': 'Seguiu o usuário',
 } -%}
-<div id="activity_types_filter" style="margin-bottom: 15px;" data-module="activity-stream">
+<div id="activity_types_filter" class="activity-filter" data-module="activity-stream">
   <label for="activity_types_filter_select" class="form-label">
-    {{ _('Activity type') }}
+    Tipo de atividade
   </label>
   <select id="activity_types_filter_select" class="form-select">
-    <option {% if not activity_types %}selected{% endif %} data-url="{{ h.url_for(blueprint, id=id) }}">
-      {{ _('All activity types') }}
+    <option {% if not activity_type %}selected{% endif %} data-url="{{ h.url_for(blueprint, id=id) }}">
+      Todas
     </option>
     {% for type_ in activity_types %}
       <option {% if activity_type == type_ %}selected{% endif %} data-url="{{ h.url_for(blueprint, id=id, activity_type=type_) }}">

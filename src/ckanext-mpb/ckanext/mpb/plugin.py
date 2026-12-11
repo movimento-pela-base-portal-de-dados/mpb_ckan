@@ -8,7 +8,7 @@ import ckan.plugins as plugins
 import ckan.plugins.toolkit as toolkit
 from flask import has_request_context
 
-from ckanext.mpb import cli, first_login, privacy, routes, search, theme
+from ckanext.mpb import changes, cli, first_login, privacy, routes, search, theme
 from ckanext.mpb import constants as c
 
 
@@ -153,6 +153,14 @@ def filter_label(field, value):
     return value
 
 
+def user_link(user_id):
+    user = model.User.get(user_id)
+    if not user:
+        return user_id
+    name = user.name if model.User.VALID_NAME.match(user.name) else user.id
+    return toolkit.h.link_to(user.display_name, toolkit.url_for("user.read", id=name))
+
+
 def thematic_groups():
     return toolkit.get_action("group_list")(
         {"ignore_auth": True}, {"all_fields": True, "sort": "title asc"}
@@ -280,4 +288,9 @@ class MpbPlugin(plugins.SingletonPlugin):
     # ITemplateHelpers
 
     def get_helpers(self):
-        return {"mpb_thematic_groups": thematic_groups, "mpb_filter_label": filter_label}
+        return {
+            "mpb_thematic_groups": thematic_groups,
+            "mpb_filter_label": filter_label,
+            "mpb_user_link": user_link,
+            "mpb_package_changes": changes.package_changes,
+        }

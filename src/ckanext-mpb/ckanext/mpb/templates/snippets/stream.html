@@ -1,0 +1,38 @@
+{% ckan_extends %}
+
+{% block activity_stream %}
+  {% if object_type == 'package' %}
+    {%- set actions = {
+      'new package': 'criou a pesquisa',
+      'changed package': 'atualizou a pesquisa',
+      'deleted package': 'excluiu a pesquisa',
+      'follow dataset': 'passou a seguir a pesquisa',
+      'new resource view': 'adicionou uma visualização de arquivo',
+      'changed resource view': 'alterou uma visualização de arquivo',
+      'deleted resource view': 'excluiu uma visualização de arquivo',
+    } -%}
+    {% set can_show_activity_detail = h.check_access('activity_list', {'id': id, 'include_data': True, 'object_type': object_type}) %}
+    <ul class="activity-list">
+      {% for activity in activity_stream %}
+        <li class="activity-item">
+          <p class="activity-text">
+            {{ h.mpb_user_link(activity.user_id) }} {{ actions.get(activity.activity_type, 'alterou a pesquisa') }}
+          </p>
+          <p class="activity-meta">
+            <time datetime="{{ activity.timestamp }}" title="{{ h.time_ago_from_timestamp(activity.timestamp) }}">
+              {{ h.render_datetime(activity.timestamp, '%d/%m/%Y, %H:%M') }}
+            </time>
+            {% if can_show_activity_detail and activity.activity_type in ('new package', 'changed package') %}
+              <a href="{{ h.url_for('activity.package_history', id=activity.object_id, activity_id=activity.id) }}">Ver esta versão</a>
+              {% if activity.activity_type == 'changed package' %}
+                <a href="{{ h.url_for('activity.package_changes', id=activity.id) }}">Ver alterações</a>
+              {% endif %}
+            {% endif %}
+          </p>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    {{ super() }}
+  {% endif %}
+{% endblock %}

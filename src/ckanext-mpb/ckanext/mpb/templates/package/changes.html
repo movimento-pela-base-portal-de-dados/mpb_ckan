@@ -1,0 +1,76 @@
+{% ckan_extends %}
+
+{% block subtitle %}Alterações {{ g.template_title_delimiter }} {{ pkg_dict.title or pkg_dict.name }}{% endblock %}
+
+{% block wrapper_class %} changes-wrapper{% endblock %}
+
+{% block breadcrumb_content_selected %}{% endblock %}
+
+{% block breadcrumb_content %}
+  {{ super() }}
+  <li>{% link_for 'Histórico', named_route='activity.package_activity', id=pkg_dict.name %}</li>
+  <li class="active"><a href="">Alterações</a></li>
+{% endblock %}
+
+{% block primary %}
+  {%- set newest_id = activity_diffs[0].activities[1].id -%}
+  {%- set oldest_id = activity_diffs[-1].activities[0].id -%}
+  <article class="module changes-page">
+    <div class="module-content">
+      <h1 class="changes-heading">Alterações na pesquisa</h1>
+      <p class="changes-subheading">
+        <a href="{{ h.url_for(pkg_dict.type ~ '.read', id=pkg_dict.name) }}">{{ pkg_dict.title }}</a>
+      </p>
+
+      <form id="range_form" class="changes-range" action="{{ h.url_for('activity.package_changes_multiple') }}" data-module="select-switch" data-module-target="">
+        <input type="hidden" name="current_old_id" value="{{ oldest_id }}">
+        <input type="hidden" name="current_new_id" value="{{ newest_id }}">
+        <label for="changes_old_id">Comparar a versão de</label>
+        <select id="changes_old_id" class="form-select" name="old_id">
+          {% for activity in pkg_activity_list[1:] %}
+            <option value="{{ activity.id }}" {% if activity.id == oldest_id %}selected{% endif %}>{{ h.render_datetime(activity.timestamp, '%d/%m/%Y, %H:%M') }}</option>
+          {% endfor %}
+        </select>
+        <label for="changes_new_id">com a de</label>
+        <select id="changes_new_id" class="form-select" name="new_id">
+          {% for activity in pkg_activity_list %}
+            <option value="{{ activity.id }}" {% if activity.id == newest_id %}selected{% endif %}>{{ h.render_datetime(activity.timestamp, '%d/%m/%Y, %H:%M') }}</option>
+          {% endfor %}
+        </select>
+      </form>
+
+      {% for activity_diff in activity_diffs %}
+        {%- set activity = activity_diff.activities[1] -%}
+        {%- set rows = h.mpb_package_changes(activity_diff.activities[0].data.package, activity.data.package) -%}
+        <section class="changes-item">
+          <h2 class="changes-item-title">
+            {{ h.mpb_user_link(activity.user_id) }}
+            <span>em {{ h.render_datetime(activity.timestamp, '%d/%m/%Y, %H:%M') }}</span>
+          </h2>
+          {% if rows %}
+            <table class="changes-table">
+              <thead>
+                <tr><th scope="col">Campo</th><th scope="col">Antes</th><th scope="col">Depois</th></tr>
+              </thead>
+              <tbody>
+                {% for row in rows %}
+                  <tr>
+                    <th scope="row">{{ row.label }}</th>
+                    <td>{% if row.before %}{{ row.before|join(', ') }}{% else %}<span class="changes-empty">vazio</span>{% endif %}</td>
+                    <td>{% if row.after %}{{ row.after|join(', ') }}{% else %}<span class="changes-empty">vazio</span>{% endif %}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          {% else %}
+            <p class="changes-none">Nenhum campo da pesquisa mudou nesta versão.</p>
+          {% endif %}
+        </section>
+      {% endfor %}
+
+      <p class="changes-back">
+        <a href="{{ h.url_for('activity.package_activity', id=pkg_dict.name) }}">Voltar ao histórico</a>
+      </p>
+    </div>
+  </article>
+{% endblock %}
