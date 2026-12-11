@@ -278,6 +278,7 @@ class MpbPlugin(plugins.SingletonPlugin):
         app.before_request(routes.remove_pages)
         app.before_request(routes.redirect_dataset_pages)
         app.before_request(routes.require_login)
+        app.before_request(routes.require_delete_access)
         return app
 
     # IBlueprint

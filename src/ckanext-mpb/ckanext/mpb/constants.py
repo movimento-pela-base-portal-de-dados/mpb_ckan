@@ -43,7 +43,15 @@ ACTIVITY_PATHS = {
     "activity.package_history": "/pesquisa/<id>/history/<activity_id>",
     "activity.resource_history": "/pesquisa/<id>/resources/<resource_id>/history/<activity_id>",
 }
-REMOVED_ENDPOINTS = frozenset({"user.request_reset", "user.perform_reset"})
+RESOURCE_VIEW_ENDPOINTS = frozenset(
+    f"{blueprint}.{view}"
+    for blueprint in (f"{DATASET_TYPE}_resource", "dataset_resource", "resource")
+    for view in ("views", "view", "edit_view")
+)
+REMOVED_ENDPOINTS = frozenset(
+    {"user.request_reset", "user.perform_reset", *RESOURCE_VIEW_ENDPOINTS}
+)
+DELETE_ENDPOINTS = frozenset({f"{DATASET_TYPE}.delete", "dataset.delete"})
 LOGIN_REQUIRED_ENDPOINTS = frozenset(
     {
         "group.index",
@@ -61,7 +69,10 @@ LOGIN_REQUIRED_ENDPOINTS = frozenset(
         "activity.organization_activity",
         "activity.organization_changes",
         "activity.organization_changes_multiple",
+        "feeds.group",
+        "feeds.organization",
         *ACTIVITY_PATHS,
+        *DELETE_ENDPOINTS,
     }
 )
 ABOUT_ANCHOR = "sobre"
