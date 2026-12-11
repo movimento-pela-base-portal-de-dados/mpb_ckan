@@ -1,0 +1,20 @@
+{% import 'macros/form.html' as form %}
+
+{% set login_error = true if error_summary %}
+
+<form class="login-form" action="{{ action }}" method="post">
+  {{ h.csrf_input() }}
+  {{ form.errors(errors=error_summary) }}
+
+  {{ form.input('login', label='Usuário ou e-mail', id='field-login', value="", error=login_error, attrs={'class': 'form-control', 'autocomplete': 'username'}) }}
+
+  {{ form.input('password', label='Senha', id='field-password', type="password", value="", error=login_error, attrs={'class': 'form-control', 'autocomplete': 'current-password'}) }}
+
+  {{ form.checkbox('remember', label='Manter conectado', id='field-remember', checked=true, value="63072000") }}
+
+  {% if g.recaptcha_publickey %}
+    {% snippet "user/snippets/recaptcha.html", public_key=g.recaptcha_publickey %}
+  {% endif %}
+
+  <button class="btn btn-primary login-submit" type="submit">Entrar</button>
+</form>

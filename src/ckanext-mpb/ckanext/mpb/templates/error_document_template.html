@@ -1,0 +1,36 @@
+{% extends "page.html" %}
+
+{%- set messages = {
+  400: ('Pedido inválido', 'Não conseguimos entender o pedido. Confira o endereço ou volte à página anterior.'),
+  403: ('Acesso não permitido', 'Você não tem permissão para ver esta página.'),
+  404: ('Página não encontrada', 'O endereço pode estar errado ou a página pode ter saído do ar.'),
+  500: ('Algo deu errado', 'Tivemos um problema ao abrir esta página. Tente de novo em alguns minutos.'),
+} -%}
+{%- set title, message = messages.get(code, ('Algo deu errado', 'Não foi possível abrir esta página.')) -%}
+
+{% block subtitle %}{{ title }}{% endblock %}
+
+{% block wrapper_class %} error-page{% endblock %}
+
+{% block primary %}
+  <section class="error">
+    <p class="error-code">Erro {{ code }}</p>
+    <h1 class="error-title">{{ title }}</h1>
+    <p class="error-message">{{ message }}{% if show_login_redirect_link %} Se você faz parte da equipe, entre com a sua conta.{% endif %}</p>
+    <div class="error-actions">
+      {% if show_login_redirect_link %}
+        <a class="btn btn-primary" href="{{ h.url_for('user.login', came_from=request.full_path.rstrip('?')) }}">Entrar</a>
+      {% endif %}
+      <a class="btn {{ 'btn-outline-primary' if show_login_redirect_link else 'btn-primary' }}" href="{{ h.url_for(h.default_package_type() ~ '.search') }}">Buscar pesquisas</a>
+      <a class="btn btn-outline-primary" href="{{ h.url_for('home.index') }}">Ir para a Home</a>
+    </div>
+  </section>
+{% endblock %}
+
+{% block breadcrumb %}{% endblock %}
+
+{% block flash %}
+  {% set flash_messages = h.get_flashed_messages() %}
+{% endblock %}
+
+{% block secondary %}{% endblock %}

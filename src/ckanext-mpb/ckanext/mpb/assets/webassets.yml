@@ -13,6 +13,7 @@ mpb-css:
     - css/changes.css
     - css/resource.css
     - css/search.css
+    - css/access.css
 
 mpb-js:
   output: ckanext-mpb/%(version)s-mpb.js
