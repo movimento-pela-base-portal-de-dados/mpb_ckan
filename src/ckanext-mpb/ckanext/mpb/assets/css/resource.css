@@ -1,0 +1,112 @@
+.main .wrapper.resource-page > .secondary {
+  order: 2;
+  padding: 0 12px;
+}
+
+.resource-page .module-resource {
+  border-bottom: 0;
+}
+
+.resource-page .module-resource .module-content {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+}
+
+.resource-page .module-resource .module-content > * {
+  order: 2;
+}
+
+.resource-page .module-resource .module-content > .resource-dataset-link,
+.resource-page .module-resource .module-content > .dataset-heading-title,
+.resource-page .module-resource .module-content > .dataset-summary {
+  order: 0;
+}
+
+.resource-page .module-resource .dataset-heading-title {
+  margin-top: 16px;
+}
+
+.resource-page .module-resource .actions {
+  order: 1;
+  float: none;
+  margin: 12px 0 24px;
+}
+
+.resource-page .module-resource .actions ul {
+  justify-content: flex-start !important;
+  gap: 12px !important;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.resource-page .module-resource .actions .btn-primary {
+  border-color: var(--mpb-yellow-light);
+  background-color: var(--mpb-yellow-light);
+  color: var(--mpb-dark);
+  font-weight: 600;
+}
+
+.resource-page .module-resource .actions .btn-primary:hover,
+.resource-page .module-resource .actions .btn-primary:focus-visible {
+  border-color: var(--mpb-yellow);
+  background-color: var(--mpb-yellow);
+}
+
+.resource-dataset-link {
+  margin: 0;
+  font-family: var(--mpb-font-support);
+  font-size: var(--mpb-fs-small);
+  line-height: var(--mpb-lh-small);
+  font-weight: 600;
+  padding-top: 24px;
+}
+
+.resource-dataset-link a,
+.resource-others-list a {
+  color: var(--mpb-text);
+  text-decoration: underline var(--mpb-yellow) 2px;
+  text-underline-offset: 4px;
+}
+
+.resource-dataset-link a:hover,
+.resource-others-list a:hover {
+  text-decoration-thickness: 4px;
+}
+
+
+.resource-additional-info,
+.resource-others-content {
+  padding: 24px 0;
+}
+
+.resource-additional-info {
+  border-top: 1px solid var(--mpb-neutral-300);
+}
+
+.resource-section-title {
+  margin: 0 0 16px;
+  font-family: var(--mpb-font-support);
+  font-size: var(--mpb-fs-subtitle);
+  line-height: var(--mpb-lh-subtitle);
+  font-weight: 700;
+  color: var(--mpb-neutral-900);
+}
+
+.resource-others-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--mpb-fs-body);
+  line-height: var(--mpb-lh-body);
+}
+
+.resource-others-format {
+  margin-left: 8px;
+  vertical-align: middle;
+  background-color: #6e6e6e;
+}

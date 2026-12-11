@@ -10,6 +10,8 @@ mpb-css:
     - css/home.css
     - css/footer.css
     - css/dataset.css
+    - css/changes.css
+    - css/resource.css
     - css/search.css
 
 mpb-js:
