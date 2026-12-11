@@ -1,0 +1,108 @@
+name: Release
+
+on:
+  workflow_run:
+    workflows: [CKAN CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Commit, branch ou tag a implantar (redeploy ou rollback manual)
+        required: true
+        default: main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-production
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: ${{ vars.AWS_REGION }}
+  REGISTRY: ${{ vars.ECR_REGISTRY }}
+
+jobs:
+  images:
+    name: Build and push images
+    if: >-
+      vars.AWS_ROLE_ARN != '' && github.ref == 'refs/heads/main'
+      && (github.event_name == 'workflow_dispatch'
+        || (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      sha: ${{ steps.meta.outputs.sha }}
+      tag: ${{ steps.meta.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+      - name: Check that the commit is on main
+        env:
+          REF: ${{ inputs.ref || github.event.workflow_run.head_sha }}
+        run: |
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "::error::${REF} não está na main; só commits da main vão para produção."
+            exit 1
+          fi
+      - name: Compute commit and image tag
+        id: meta
+        run: |
+          sha=$(git rev-parse HEAD)
+          echo "sha=${sha}" >> "$GITHUB_OUTPUT"
+          echo "tag=sha-${sha}" >> "$GITHUB_OUTPUT"
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - uses: aws-actions/amazon-ecr-login@v2
+      - name: Build and push
+        env:
+          IMAGE_TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          missing=()
+          for image in ckan db nginx; do
+            aws ecr describe-images --repository-name "${REGISTRY#*/}/${image}" \
+              --image-ids imageTag="${IMAGE_TAG}" > /dev/null 2>&1 || missing+=("${image}")
+          done
+          if [ ${#missing[@]} -eq 0 ]; then
+            echo "As imagens ${IMAGE_TAG} já estão no ECR."
+            exit 0
+          fi
+          cp .env.example .env
+          echo "Construindo ${missing[*]}"
+          docker compose --env-file .env.example build "${missing[@]}"
+          docker compose --env-file .env.example push "${missing[@]}"
+
+  deploy:
+    name: Deploy
+    needs: images
+    if: vars.CKAN_INSTANCE_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      CKAN_INSTANCE_ID: ${{ vars.CKAN_INSTANCE_ID }}
+      SHA: ${{ needs.images.outputs.sha }}
+      IMAGE_TAG: ${{ needs.images.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: Deploy on EC2
+        run: |
+          .github/scripts/ssm-run.sh deploy "(cloud-init status --wait > /dev/null || true) \
+            && mkdir -p /var/lib/mpb-ckan && cd /opt/mpb_ckan \
+            && flock -w 300 /var/lib/mpb-ckan/lock env MPB_LOCKED=1 AWS_REGION=${AWS_REGION} sh -c \
+              'git fetch --quiet --tags origin && git checkout --quiet --detach ${SHA} \
+              && bin/deploy ${REGISTRY} ${IMAGE_TAG}'"

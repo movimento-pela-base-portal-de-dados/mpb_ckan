@@ -122,21 +122,99 @@ volumes ao terminar. Ele não altera a stack de desenvolvimento já em execuçã
 
 ## Automação atual
 
-O CI executa validação de Compose e scripts, testes da extensão, build sem push
-das imagens de produção e smoke test quando aplicável. Nenhum workflow atual
-publica imagens ou faz deploy.
+O CI valida Compose e scripts, roda os testes da extensão e constrói as imagens de produção sem
+publicá-las. O deploy em produção é feito pelo workflow `Release` (ver `docs/CI_CD.md`).
 
-## Pendências para o CD
+## Produção
 
-Antes de criar qualquer workflow de implantação, definir e revisar:
+A stack roda na EC2 em `/opt/mpb_ckan`, com `-f docker-compose.yml -f docker-compose.aws.yml` e o
+projeto Compose `mpb_ckan`. Acesso só por Session Manager; os comandos abaixo rodam como root.
 
-- registro de imagens e autenticação sem chaves AWS estáticas;
-- domínio, certificados e configuração final do Nginx;
-- origem segura das variáveis e segredos de runtime;
-- tag imutável da imagem vinculada ao commit ou release;
-- procedimento de migration, validação pós-deploy e rollback;
-- persistência EBS e rotina de backup/restauração;
-- aprovação de ambiente no GitHub e responsáveis operacionais.
+### Primeiro deploy
 
-Consulte `docs/CI_CD.md` para a fronteira entre CI e CD e o repositório de
-arquitetura para o runbook de produção V1.
+1. Gravar os segredos em `/mpb/ckan/` (são criados pelo mpb-infra como `CHANGE_ME`). As URLs de
+   banco levam as mesmas senhas dos usuários, por isso as senhas devem ser só letras e números
+   (`openssl rand -hex 24`). Os dois segredos `CKAN___API_TOKEN__JWT__*` levam o prefixo `string:`,
+   com o mesmo valor nos dois:
+
+   ```bash
+   aws ssm put-parameter --overwrite --type SecureString --name /mpb/ckan/CKAN_DB_PASSWORD --value '...'
+   aws ssm put-parameter --overwrite --type SecureString --name /mpb/ckan/CKAN___API_TOKEN__JWT__ENCODE__SECRET --value 'string:...'
+   ```
+
+   `CKAN__DATAPUSHER__API_TOKEN` pode ficar `CHANGE_ME` no primeiro deploy (passo 4).
+2. Conferir que o registro DNS do domínio está na zona do Route 53 liberada para a role da EC2: o
+   `bin/deploy` emite o certificado com `certbot --dns-route53` se ele ainda não existir.
+3. Configurar as variáveis do GitHub (`docs/CI_CD.md`) e rodar o workflow `Release`.
+4. Gerar o token fixo do DataPusher, gravá-lo e rodar o `Release` de novo:
+
+   ```bash
+   cd /opt/mpb_ckan
+   docker compose -p mpb_ckan exec ckan sh -c 'ckan -c "$CKAN_INI" user token add ckan_admin datapusher'
+   aws ssm put-parameter --overwrite --type SecureString --name /mpb/ckan/CKAN__DATAPUSHER__API_TOKEN --value '...'
+   ```
+
+   Enquanto ele for `CHANGE_ME`, o CKAN cria um token novo a cada subida.
+5. Gerar o token do `mpb-pipelines` (`user token add mpb-pipelines publicacao`) e entregá-lo a
+   quem publica as pesquisas.
+
+### Deploy e rollback manuais
+
+```bash
+cd /opt/mpb_ckan
+flock /var/lib/mpb-ckan/lock env MPB_LOCKED=1 sh -c 'git fetch --tags origin \
+  && git checkout --detach <commit> \
+  && bin/deploy 030223674259.dkr.ecr.us-east-1.amazonaws.com/mpb-ckan sha-<commit>'
+```
+
+O `flock` segura o lock desde o checkout, para um backup ou uma restauração em andamento não ver o
+repositório mudar no meio.
+
+As imagens `sha-<commit>` precisam estar no ECR (o workflow `Release` as publica). Para voltar a uma
+versão anterior, faça o mesmo com o commit dela, ou rode o `Release` manualmente com esse commit.
+A última versão que passou fica em `/var/lib/mpb-ckan/last-good`, e os dumps feitos antes de cada
+deploy, em `/var/lib/mpb-ckan/predeploy/` (os 5 mais recentes).
+
+O rollback troca só as imagens. Se a versão que falhou já migrou o banco, a anterior sobe sobre o
+schema novo. Nesse caso, com o portal parado, restaure o dump de `predeploy/` feito antes dela e
+rode o deploy da versão anterior de novo:
+
+```bash
+cd /opt/mpb_ckan
+docker compose -p mpb_ckan stop nginx ckan datapusher
+gunzip -c /var/lib/mpb-ckan/predeploy/<arquivo>.sql.gz |
+  docker compose -p mpb_ckan exec -T db psql -U postgres -d template1
+```
+
+`bin/deploy --env-only <registry> <tag>` só gera o `.env`, para conferir os valores.
+
+### Backup e restauração
+
+O `bin/deploy` instala o timer `mpb-ckan-backup`, que roda o `bin/backup` todo dia às 06:00 UTC
+(03:00 em Brasília). Cada backup vai para `s3://<bucket>/backups/postgresql/<data>/` (um dump de
+`ckandb` e um de `datastore`) e `backups/ckan/<data>/` (arquivos das pesquisas), e o S3 apaga os
+backups com mais de 30 dias. O índice de busca não entra: ele é refeito a partir do banco. O
+`VERSION`, gravado por último junto dos dumps, traz a versão implantada e marca o backup como
+completo. Deploy, backup e restauração não rodam ao mesmo tempo: cada um espera o anterior terminar.
+
+```bash
+systemctl list-timers mpb-ckan-backup.timer   # próxima execução
+journalctl -u mpb-ckan-backup                 # saída das execuções
+cd /opt/mpb_ckan && bin/backup                # backup fora de hora
+```
+
+Para restaurar, o portal fica fora do ar até o fim:
+
+```bash
+cd /opt/mpb_ckan
+bin/restore                       # lista os backups completos
+bin/restore 20261203T060412Z --yes
+```
+
+O `bin/restore` para o Nginx, o CKAN e o DataPusher, guarda um dump do banco atual em
+`/var/lib/mpb-ckan/predeploy/`, recria os dois bancos a partir do backup, substitui os arquivos do
+`ckan_storage`, sobe a stack e reconstrói o índice de busca. Um backup de uma versão anterior pode ser
+restaurado na versão atual: ao subir, o CKAN aplica as migrations que faltam. Um backup de uma versão
+mais nova que a implantada é recusado. Se a restauração falhar no meio, o portal fica parado e o
+script mostra como voltar ao banco de antes. Teste a restauração
+depois do primeiro backup e sempre que mudar a versão do PostgreSQL.
