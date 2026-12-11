@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Backup da produção para o S3: um dump de cada banco do CKAN e os arquivos do volume
-# ckan_storage. Grava por último o VERSION (versão implantada), que marca o backup como
-# completo, e publica MPB/BackupSuccess. Executado pelo timer mpb-ckan-backup, instalado
-# pelo bin/deploy.
+# Backup da produção para o S3: um dump de cada banco do CKAN e o espelho dos arquivos do
+# volume ckan_storage em backups/ckan/. Grava por último o VERSION (versão implantada), que
+# marca o backup como completo, e publica MPB/BackupSuccess. Executado pelo timer
+# mpb-ckan-backup, instalado pelo bin/deploy.
 #
 # Uso: bin/backup
 
@@ -15,7 +15,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 main() {
   region
   lock
-  local bucket user stamp db name prefix
+  local bucket user stamp db name prefix storage status
   bucket=$(env_value MPB_DATA_BUCKET)
   [[ -n ${bucket} ]] || die "MPB_DATA_BUCKET não está no .env; confira /mpb/ckan/MPB_DATA_BUCKET e rode o bin/deploy"
   user=$(env_value POSTGRES_USER)
@@ -32,10 +32,12 @@ main() {
   done
 
   log "arquivos do ckan_storage"
-  docker run --rm --log-driver none -v mpb_ckan_ckan_storage:/var/lib/ckan:ro \
-    --entrypoint sh "$(env_value REGISTRY)/ckan:$(env_value IMAGE_TAG)" -c \
-    'tar --warning=no-file-changed -C /var/lib/ckan --exclude=./webassets -cf - .; [ $? -le 1 ]' |
-    gzip | aws s3 cp --only-show-errors - "s3://${bucket}/backups/ckan/${stamp}/ckan_storage.tar.gz"
+  storage=$(storage_dir)
+  status=0
+  aws s3 sync --only-show-errors --delete --exclude 'webassets/*' \
+    "${storage}/" "s3://${bucket}/backups/ckan/" || status=$?
+  # 2: arquivos apagados durante o sync ficaram de fora; entram no próximo.
+  ((status == 0 || status == 2)) || die "sync de ${storage} falhou (código ${status})"
 
   if [[ -s ${LAST_GOOD} ]]; then
     cp "${LAST_GOOD}" "${WORK}/VERSION"

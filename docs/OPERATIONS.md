@@ -192,10 +192,12 @@ gunzip -c /var/lib/mpb-ckan/predeploy/<arquivo>.sql.gz |
 
 O `bin/deploy` instala o timer `mpb-ckan-backup`, que roda o `bin/backup` todo dia às 06:00 UTC
 (03:00 em Brasília). Cada backup vai para `s3://<bucket>/backups/postgresql/<data>/` (um dump de
-`ckandb` e um de `datastore`) e `backups/ckan/<data>/` (arquivos das pesquisas), e o S3 apaga os
-backups com mais de 30 dias. O índice de busca não entra: ele é refeito a partir do banco. O
-`VERSION`, gravado por último junto dos dumps, traz a versão implantada e marca o backup como
-completo. Deploy, backup e restauração não rodam ao mesmo tempo: cada um espera o anterior terminar.
+`ckandb` e um de `datastore`), e os arquivos das pesquisas são sincronizados com `backups/ckan/`,
+que guarda só o estado atual. O S3 apaga os dumps com mais de 30 dias e, em `backups/ckan/`, guarda
+por 30 dias as versões de arquivos substituídos ou apagados. O índice de busca não entra: ele é
+refeito a partir do banco. O `VERSION`, gravado por último junto dos dumps, traz a versão implantada
+e marca o backup como completo. Deploy, backup e restauração não rodam ao mesmo tempo: cada um
+espera o anterior terminar.
 
 ```bash
 systemctl list-timers mpb-ckan-backup.timer   # próxima execução
@@ -212,9 +214,10 @@ bin/restore 20261203T060412Z --yes
 ```
 
 O `bin/restore` para o Nginx, o CKAN e o DataPusher, guarda um dump do banco atual em
-`/var/lib/mpb-ckan/predeploy/`, recria os dois bancos a partir do backup, substitui os arquivos do
-`ckan_storage`, sobe a stack e reconstrói o índice de busca. Um backup de uma versão anterior pode ser
-restaurado na versão atual: ao subir, o CKAN aplica as migrations que faltam. Um backup de uma versão
-mais nova que a implantada é recusado. Se a restauração falhar no meio, o portal fica parado e o
-script mostra como voltar ao banco de antes. Teste a restauração
-depois do primeiro backup e sempre que mudar a versão do PostgreSQL.
+`/var/lib/mpb-ckan/predeploy/`, recria os dois bancos a partir do backup, deixa o `ckan_storage`
+igual ao espelho atual de `backups/ckan/` (os arquivos são os do último backup, seja qual for o
+escolhido), sobe a stack e reconstrói o índice de busca. Um backup de uma versão anterior pode ser
+restaurado na versão atual: ao subir, o CKAN aplica as migrations que faltam. Um backup de uma
+versão mais nova que a implantada é recusado. Se a restauração falhar no meio, o portal fica parado
+e o script mostra como voltar ao banco de antes. Teste a restauração depois do primeiro backup e
+sempre que mudar a versão do PostgreSQL.
