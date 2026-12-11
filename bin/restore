@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Restaura um backup do S3 sobre a stack de produção: recria os dois bancos do CKAN a partir
-# dos dumps, substitui os arquivos do volume ckan_storage e reconstrói o índice de busca.
+# dos dumps, troca os arquivos do volume ckan_storage pelo espelho em backups/ckan/ e
+# reconstrói o índice de busca.
 # Antes, guarda um dump do banco atual em /var/lib/mpb-ckan/predeploy/.
 #
 # Uso:
@@ -33,7 +34,7 @@ on_exit() {
 
 main() {
   region
-  local bucket stamp=${1:-} db name backup_sha stamps
+  local bucket stamp=${1:-} db name backup_sha stamps storage owner
   bucket=$(env_value MPB_DATA_BUCKET)
   [[ -n ${bucket} ]] || die "MPB_DATA_BUCKET não está no .env"
 
@@ -61,13 +62,11 @@ main() {
 
   log "baixando ${stamp}"
   aws s3 cp --only-show-errors --recursive "s3://${bucket}/backups/postgresql/${stamp}/" "${WORK}/"
-  aws s3 cp --only-show-errors "s3://${bucket}/backups/ckan/${stamp}/ckan_storage.tar.gz" "${WORK}/"
   for db in CKAN_DB DATASTORE_DB; do
     name=$(env_value "${db}")
     [[ -n ${name} ]] || die "${db} não está no .env"
     [[ -s ${WORK}/${name}.dump ]] || die "o backup ${stamp} não tem o dump de ${name}"
   done
-  gzip -t "${WORK}/ckan_storage.tar.gz"
 
   log "parando o portal"
   PORTAL_DOWN=1
@@ -89,9 +88,11 @@ main() {
   done
 
   log "restaurando os arquivos do ckan_storage"
-  gunzip -c "${WORK}/ckan_storage.tar.gz" |
-    compose run --rm --no-deps -T --entrypoint sh ckan -c \
-      'find /var/lib/ckan -mindepth 1 -maxdepth 1 ! -name webassets -exec rm -rf {} + && tar -C /var/lib/ckan -xf -'
+  storage=$(storage_dir)
+  owner=$(stat -c %u:%g "${storage}")
+  aws s3 sync --only-show-errors --delete --exact-timestamps --exclude 'webassets/*' \
+    "s3://${bucket}/backups/ckan/" "${storage}/"
+  chown -R "${owner}" "${storage}"
 
   log "subindo o portal"
   compose up -d --no-build --wait --wait-timeout 900

@@ -11,13 +11,13 @@ A infraestrutura fornece, em `us-east-1`:
   - `ssm:GetParameters` em `/mpb/ckan/*`;
   - pull no ECR em `mpb-ckan/*`;
   - Route 53 na zona do domínio, para o `certbot --dns-route53`;
-  - `s3:ListBucket`, `s3:GetObject` e `s3:PutObject` em `s3://<mpb-data>/backups/postgresql/*` e `backups/ckan/*`;
+  - `s3:ListBucket`, `s3:GetObject` e `s3:PutObject` em `s3://<mpb-data>/backups/postgresql/*` e `backups/ckan/*`, e `s3:DeleteObject` em `backups/ckan/*`;
   - `logs:CreateLogStream` e `logs:PutLogEvents` nos log groups `/mpb/ckan/*`;
   - `cloudwatch:PutMetricData` no namespace `MPB`;
   - `AmazonSSMManagedInstanceCore`.
 - **Parâmetros** em `/mpb/ckan/<CHAVE>`, só para as chaves cujo valor de produção difere do `.env.example`: `CKAN_DOMAIN`, `CKAN_SITE_URL`, porta HTTPS do Nginx, e-mails e `MPB_DATA_BUCKET` (nome do bucket), como `String`; senhas, URLs de banco com senha, segredos de sessão e JWT, senha do sysadmin e `CKAN__DATAPUSHER__API_TOKEN`, como `SecureString`. Os valores secretos são gravados pela operação, fora do state do Terraform.
 - **Logs**: log groups `/mpb/ckan/nginx` e `/mpb/ckan/ckan`, com retenção de 14 dias.
-- **Backup**: lifecycle que expira `backups/postgresql/` e `backups/ckan/` após 30 dias. Alarme quando a métrica `MPB/BackupSuccess` não chega em 26 horas.
+- **Backup**: lifecycle que expira `backups/postgresql/` após 30 dias e, em `backups/ckan/`, as versões substituídas ou apagadas após 30 dias. Alarme quando a métrica `MPB/BackupSuccess` não chega em 26 horas.
 - **Monitoramento**: alarmes de status da instância, CPU, memória e disco acima de 80%.
 - **DNS**: registro A do domínio do portal apontando para o Elastic IP.
 - **ECR e OIDC**: repositórios `mpb-ckan/ckan`, `mpb-ckan/db` e `mpb-ckan/nginx`, e a role `github-actions-mpb-ckan-role`, que confia na `main` e nas tags do mpb-ckan e tem push no ECR e `ssm:SendCommand` na EC2.
@@ -30,7 +30,7 @@ A aplicação fornece:
 - **Deploy**: `bin/deploy`, executado na EC2 por SSM Run Command. Gera o `.env` a partir do `.env.example`, trocando cada chave que exista em `/mpb/ckan/` (leitura pelo nome), e recusa subir se restar algum `CHANGE_ME`. Depois faz dump do PostgreSQL, sobe a nova versão, verifica `/api/action/status_show` e a página inicial pelo Nginx e volta à versão anterior em caso de falha.
 - **Certificado**: emissão e renovação pelo `certbot` do host, com desafio DNS no Route 53 (`--dns-route53`, pela role da instância). A primeira emissão é feita pelo `bin/deploy`. O Nginx lê os certificados em `/etc/letsencrypt`.
 - **E-mail**: sem SMTP. Contas são criadas por um sysadmin com senha provisória, e a redefinição de senha também é feita por um sysadmin.
-- **Backup**: `bin/backup`, todo dia às 06:00 UTC pelo timer `mpb-ckan-backup` (instalado pelo `bin/deploy`). Envia um `pg_dump` de cada banco a `backups/postgresql/<data>/` e os arquivos do volume `ckan_storage` a `backups/ckan/<data>/`, grava o `VERSION` (versão implantada, que marca o backup como completo) e publica `MPB/BackupSuccess` (sem dimensões) ao terminar. O `bin/restore` restaura um backup e reconstrói o índice de busca (`ckan search-index rebuild -c`). O índice do Solr não entra no backup.
+- **Backup**: `bin/backup`, todo dia às 06:00 UTC pelo timer `mpb-ckan-backup` (instalado pelo `bin/deploy`). Envia um `pg_dump` de cada banco a `backups/postgresql/<data>/` sincroniza os arquivos do volume `ckan_storage` com `backups/ckan/` (`aws s3 sync --delete`), grava o `VERSION` (versão implantada, que marca o backup como completo) e publica `MPB/BackupSuccess` (sem dimensões) ao terminar. O `bin/restore` restaura um backup e reconstrói o índice de busca (`ckan search-index rebuild -c`). O índice do Solr não entra no backup.
 - **Logs**: Nginx e CKAN enviam logs aos log groups `/mpb/ckan/nginx` e `/mpb/ckan/ckan` pelo driver `awslogs`, definido em `docker-compose.aws.yml`; na EC2 a stack sobe com `-f docker-compose.yml -f docker-compose.aws.yml`.
 
 Os arquivos das pesquisas ficam no volume `ckan_storage` e são servidos só pelo CKAN, que aplica a permissão de cada arquivo. O bucket não tem link público.
