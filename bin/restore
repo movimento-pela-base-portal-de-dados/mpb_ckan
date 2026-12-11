@@ -90,7 +90,7 @@ main() {
   log "restaurando os arquivos do ckan_storage"
   storage=$(storage_dir)
   owner=$(stat -c %u:%g "${storage}")
-  aws s3 sync --only-show-errors --delete --exclude 'webassets/*' \
+  aws s3 sync --only-show-errors --delete --exact-timestamps --exclude 'webassets/*' \
     "s3://${bucket}/backups/ckan/" "${storage}/"
   chown -R "${owner}" "${storage}"
 

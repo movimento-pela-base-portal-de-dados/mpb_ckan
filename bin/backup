@@ -15,7 +15,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 main() {
   region
   lock
-  local bucket user stamp db name prefix storage status
+  local bucket user stamp db name prefix storage status mirror
   bucket=$(env_value MPB_DATA_BUCKET)
   [[ -n ${bucket} ]] || die "MPB_DATA_BUCKET não está no .env; confira /mpb/ckan/MPB_DATA_BUCKET e rode o bin/deploy"
   user=$(env_value POSTGRES_USER)
@@ -33,6 +33,10 @@ main() {
 
   log "arquivos do ckan_storage"
   storage=$(storage_dir)
+  if [[ -z $(find "${storage}" -path "${storage}/webassets" -prune -o -type f -print -quit) ]]; then
+    mirror=$(aws s3 ls --recursive "s3://${bucket}/backups/ckan/" | grep -v '/ckan_storage\.tar\.gz$' || true)
+    [[ -z ${mirror} ]] || die "${storage} está vazio e o espelho em backups/ckan/ não; confira o volume antes de sincronizar"
+  fi
   status=0
   aws s3 sync --only-show-errors --delete --exclude 'webassets/*' \
     "${storage}/" "s3://${bucket}/backups/ckan/" || status=$?

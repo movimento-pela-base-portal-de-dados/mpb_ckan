@@ -194,10 +194,11 @@ O `bin/deploy` instala o timer `mpb-ckan-backup`, que roda o `bin/backup` todo d
 (03:00 em Brasília). Cada backup vai para `s3://<bucket>/backups/postgresql/<data>/` (um dump de
 `ckandb` e um de `datastore`), e os arquivos das pesquisas são sincronizados com `backups/ckan/`,
 que guarda só o estado atual. O S3 apaga os dumps com mais de 30 dias e, em `backups/ckan/`, guarda
-por 30 dias as versões de arquivos substituídos ou apagados. O índice de busca não entra: ele é
-refeito a partir do banco. O `VERSION`, gravado por último junto dos dumps, traz a versão implantada
-e marca o backup como completo. Deploy, backup e restauração não rodam ao mesmo tempo: cada um
-espera o anterior terminar.
+por 30 dias as versões de arquivos substituídos ou apagados. Se o volume estiver vazio e o espelho
+não, o backup falha em vez de apagar o espelho. O índice de busca não entra: ele é refeito a partir
+do banco. O `VERSION`, gravado por último junto dos dumps, traz a versão implantada e marca o backup
+como completo. Deploy, backup e restauração não rodam ao mesmo tempo: cada um espera o anterior
+terminar.
 
 ```bash
 systemctl list-timers mpb-ckan-backup.timer   # próxima execução
