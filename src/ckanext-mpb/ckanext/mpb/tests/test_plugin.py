@@ -250,7 +250,7 @@ def test_activity_tab_is_hidden_from_anonymous_visitors(app, migrate_db_for):
     assert f"/pesquisa/groups/{dataset['name']}" not in anonymous
     assert f"/pesquisa/groups/{dataset['name']}" not in logged_in
     assert f'href="/organization/{organization["name"]}"' not in anonymous
-    assert f'href="/organization/{organization["name"]}"' in logged_in
+    assert f'href="/organization/{organization["name"]}"' not in logged_in
 
 
 @pytest.mark.ckan_config("ckan.plugins", "mpb")

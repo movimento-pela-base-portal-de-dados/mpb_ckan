@@ -123,6 +123,19 @@
   --mpb-font-support: "Open Sans", Arial, sans-serif;
   --bs-font-sans-serif: var(--mpb-font-support);
   --bs-body-font-family: var(--mpb-font-text);
+
+  --mpb-fs-display: 5.6rem;
+  --mpb-lh-display: 6rem;
+  --mpb-fs-title: 2.4rem;
+  --mpb-lh-title: 3.2rem;
+  --mpb-fs-subtitle: 1.8rem;
+  --mpb-lh-subtitle: 2.4rem;
+  --mpb-fs-body: 1.6rem;
+  --mpb-lh-body: 2.4rem;
+  --mpb-fs-small: 1.4rem;
+  --mpb-lh-small: 2rem;
+  --mpb-fs-caption: 1.3rem;
+  --mpb-lh-caption: 2rem;
 }
 
 body,
@@ -146,6 +159,10 @@ label,
 .badge,
 .module-heading,
 .simple-group-count,
-.site-footer {
+.site-footer,
+.dataset-group-image::after,
+.dataset-summary,
+.dataset-meta,
+.dataset-fields {
   font-family: var(--mpb-font-support);
 }

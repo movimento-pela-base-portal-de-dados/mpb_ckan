@@ -50,14 +50,14 @@
 .search-page .search-form .form-control,
 .search-page .search-form .form-select {
   font-family: var(--mpb-font-support);
-  font-size: 1.6rem;
+  font-size: var(--mpb-fs-body);
 }
 
 .search-page .search-form h1 {
   margin: 24px 0 12px;
   font-family: var(--mpb-font-support);
-  font-size: 2.4rem;
-  line-height: 3.2rem;
+  font-size: var(--mpb-fs-title);
+  line-height: var(--mpb-lh-title);
   font-weight: 700;
   color: var(--mpb-text);
 }
@@ -70,7 +70,7 @@
 
 .search-page .control-order-by label {
   margin: 0;
-  font-size: 1.3rem;
+  font-size: var(--mpb-fs-caption);
   font-weight: 600;
   color: var(--mpb-neutral-600);
   white-space: nowrap;
@@ -83,7 +83,7 @@
   padding: 10px 40px 10px 15px;
   border: 1px solid var(--mpb-neutral-300);
   border-radius: 0;
-  font-size: 1.4rem;
+  font-size: var(--mpb-fs-small);
   color: var(--mpb-text);
 }
 
@@ -119,8 +119,8 @@
   border-radius: 100px;
   background-color: var(--mpb-yellow);
   color: var(--mpb-dark);
-  font-size: 1.3rem;
-  line-height: 2rem;
+  font-size: var(--mpb-fs-caption);
+  line-height: var(--mpb-lh-caption);
   font-weight: 600;
 }
 
@@ -149,8 +149,8 @@
   padding: 4px 12px;
   border: 1px solid var(--mpb-neutral-300);
   border-radius: 100px;
-  font-size: 1.3rem;
-  line-height: 2rem;
+  font-size: var(--mpb-fs-caption);
+  line-height: var(--mpb-lh-caption);
   font-weight: 600;
   color: var(--mpb-dark);
   text-decoration: none;
@@ -168,15 +168,15 @@
 .search-page .filters .module-content.empty {
   padding: 0 0 4px;
   font-family: var(--mpb-font-support);
-  font-size: 1.3rem;
+  font-size: var(--mpb-fs-caption);
   color: var(--mpb-neutral-600);
 }
 
 .search-page .dataset-heading {
   margin: 0 0 8px;
   font-family: var(--mpb-font-text);
-  font-size: 1.8rem;
-  line-height: 2.4rem;
+  font-size: var(--mpb-fs-subtitle);
+  line-height: var(--mpb-lh-subtitle);
   font-weight: 700;
 }
 
@@ -195,14 +195,14 @@
 
 .search-page .dataset-content > div {
   font-family: var(--mpb-font-support);
-  font-size: 1.6rem;
-  line-height: 2.4rem;
+  font-size: var(--mpb-fs-body);
+  line-height: var(--mpb-lh-body);
   color: var(--mpb-body-text);
 }
 
 .search-page .primary small {
   font-family: var(--mpb-font-support);
-  font-size: 1.3rem;
+  font-size: var(--mpb-fs-caption);
   color: var(--mpb-neutral-600);
 }
 
@@ -227,8 +227,8 @@
   gap: 8px;
   margin: 0 0 4px;
   font-family: var(--mpb-font-support);
-  font-size: 1.8rem;
-  line-height: 2.4rem;
+  font-size: var(--mpb-fs-subtitle);
+  line-height: var(--mpb-lh-subtitle);
   font-weight: 700;
   color: var(--mpb-text);
 }
@@ -243,8 +243,8 @@
   background: none;
   border: 0;
   font-family: var(--mpb-font-support);
-  font-size: 1.6rem;
-  line-height: 2.4rem;
+  font-size: var(--mpb-fs-body);
+  line-height: var(--mpb-lh-body);
   font-weight: 700;
   color: var(--mpb-text);
 }
@@ -273,8 +273,8 @@
   margin: 0;
   padding: 6px 0;
   font-family: var(--mpb-font-support);
-  font-size: 1.4rem;
-  line-height: 2rem;
+  font-size: var(--mpb-fs-small);
+  line-height: var(--mpb-lh-small);
   color: var(--mpb-text);
   background: none;
 }
@@ -323,7 +323,7 @@
 }
 
 .search-page .filters .module-footer .read-more {
-  font-size: 1.3rem;
+  font-size: var(--mpb-fs-caption);
   font-weight: 600;
   color: var(--mpb-dark);
 }
@@ -367,7 +367,7 @@
 
 .search-pagination-range {
   margin: 0;
-  font-size: 1.3rem;
+  font-size: var(--mpb-fs-caption);
   font-weight: 600;
   color: var(--mpb-neutral-600);
 }
@@ -393,7 +393,7 @@
   border: 1px solid var(--mpb-neutral-300);
   border-radius: 0 !important;
   background-color: var(--mpb-white);
-  font-size: 1.4rem;
+  font-size: var(--mpb-fs-small);
   font-weight: 600;
   color: var(--mpb-dark);
   transition: border-color var(--mpb-transition), background-color var(--mpb-transition);

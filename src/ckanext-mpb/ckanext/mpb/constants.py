@@ -95,3 +95,9 @@ SEARCH_QUERY_PARSER = "edismax"
 SOLR_SPECIAL_CHARS = r'([+\-&|!(){}\[\]^"~*?:\\/])'
 SOLR_OPERATORS = ("AND", "OR", "NOT")
 STRUCTURED_QUERY_CHARS = ':"'
+
+CHANGES_HIDDEN_FIELDS = frozenset({"owner_org"})
+CHANGES_RESOURCE_KEYS = ("name", "url", "format")
+CHANGES_RESOURCE_LABEL = "Arquivo"
+CHANGES_VISIBILITY_LABEL = "Visibilidade"
+CHANGES_VISIBILITY = {True: "Privada", False: "Pública"}

@@ -13,8 +13,8 @@
   display: block;
   text-decoration: none;
   color: var(--mpb-white);
-  font-size: 1.3rem;
-  font-weight: bold;
+  font-size: var(--mpb-fs-caption);
+  font-weight: 700;
   padding: 0 10px;
   line-height: 3.1rem;
 }
@@ -40,7 +40,7 @@
 }
 
 .account-masthead .account ul li a.sub {
-  font-weight: bold;
+  font-weight: 700;
 }
 
 .masthead {
@@ -80,8 +80,8 @@
   margin: 0;
   padding: 0;
   font-family: var(--mpb-font-support);
-  font-size: 1.4rem;
-  line-height: 2rem;
+  font-size: var(--mpb-fs-small);
+  line-height: var(--mpb-lh-small);
   font-weight: 600;
   color: var(--mpb-neutral-900);
   border-top: 4px solid transparent;
@@ -280,8 +280,8 @@
 
 .btn-search-header {
   font-family: var(--mpb-font-support);
-  font-size: 1.4rem;
-  line-height: 2rem;
+  font-size: var(--mpb-fs-small);
+  line-height: var(--mpb-lh-small);
   margin: 0;
   color: var(--mpb-dark);
   text-align: left;
@@ -323,8 +323,8 @@
   .masthead .main-navbar ul li a {
     display: inline-block;
     padding: 8px 0;
-    font-size: 1.8rem;
-    line-height: 2.4rem;
+    font-size: var(--mpb-fs-subtitle);
+    line-height: var(--mpb-lh-subtitle);
   }
 
   .header-search {

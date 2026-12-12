@@ -1,0 +1,49 @@
+{% set summary_limit = 300 %}
+{% set summary = h.markdown_extract(pkg.notes, extract_length=0) if pkg.notes else '' %}
+
+<section class="module module-narrow dataset-heading">
+  <div class="module-content dataset-heading-content">
+    {% for group in pkg.groups %}
+      {% set group_name = group.display_name or group.title or group.name %}
+      <a href="{{ h.url_for(h.default_package_type() ~ '.search', groups=group.name) }}" class="dataset-group-image" data-tooltip="Grupo temático: {{ group_name }}" aria-label="Grupo temático: {{ group_name }}">
+        <img src="{{ group.image_display_url or h.url_for_static('/base/images/placeholder-group.png') }}" alt="" width="120" height="90">
+      </a>
+    {% endfor %}
+    <div class="dataset-heading-text">
+      <h1 class="dataset-heading-title">{{ h.dataset_display_name(pkg) }}</h1>
+      {% if summary %}
+        <div class="dataset-summary">
+          {% if summary|length > summary_limit %}
+            <p class="dataset-summary-short">{{ h.markdown_extract(pkg.notes, extract_length=summary_limit) }}</p>
+            <div class="dataset-summary-full" id="dataset-summary-full" hidden>
+              {{ h.render_markdown(h.get_translated(pkg, 'notes')) }}
+            </div>
+            <button type="button" class="dataset-summary-toggle" aria-controls="dataset-summary-full" aria-expanded="false">Ver mais</button>
+          {% else %}
+            {{ h.render_markdown(h.get_translated(pkg, 'notes')) }}
+          {% endif %}
+        </div>
+      {% endif %}
+      {% if pkg.ano or pkg.groups %}
+        <dl class="dataset-meta">
+          {% if pkg.ano %}
+            <div class="dataset-meta-item">
+              <dt>Ano</dt>
+              <dd>{{ pkg.ano }}</dd>
+            </div>
+          {% endif %}
+          {% if pkg.groups %}
+            <div class="dataset-meta-item">
+              <dt>Grupo temático</dt>
+              <dd>
+                {% for group in pkg.groups %}
+                  <a href="{{ h.url_for(h.default_package_type() ~ '.search', groups=group.name) }}">{{ group.display_name or group.title or group.name }}</a>{% if not loop.last %}, {% endif %}
+                {% endfor %}
+              </dd>
+            </div>
+          {% endif %}
+        </dl>
+      {% endif %}
+    </div>
+  </div>
+</section>
