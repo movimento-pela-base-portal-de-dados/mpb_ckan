@@ -18,6 +18,15 @@ PORTAL_DOWN=0
 PRERESTORE=
 PREVIOUS_FILES=
 STORAGE=
+FILES_STAGE=
+
+# Comando para voltar aos arquivos de antes da restauração.
+undo_files() {
+  [[ ${FILES_STAGE} == moving ]] ||
+    printf 'find %s -mindepth 1 -maxdepth 1 ! -name webassets -exec rm -rf {} + && ' "${STORAGE}"
+  printf 'find %s -mindepth 1 -maxdepth 1 -exec mv -t %s {} + && ' "${PREVIOUS_FILES}" "${STORAGE}"
+  printf 'find %s -path %s/webassets -prune -o -type f -exec touch {} +\n' "${STORAGE}" "${STORAGE}"
+}
 
 on_exit() {
   local status=$?
@@ -29,9 +38,9 @@ on_exit() {
       echo "[restore] para voltar ao banco de antes da restauração:"
       echo "  gunzip -c ${PRERESTORE} | docker compose -p mpb_ckan exec -T db psql -U ${USER_DB} -d template1"
     fi
-    if [[ -n ${PREVIOUS_FILES} && -d ${PREVIOUS_FILES} ]]; then
+    if [[ -n ${FILES_STAGE} ]]; then
       echo "[restore] os arquivos de antes da restauração estão em ${PREVIOUS_FILES}; para voltar a eles:"
-      echo "  find ${STORAGE} -mindepth 1 -maxdepth 1 ! -name webassets -exec rm -rf {} + && mv ${PREVIOUS_FILES}/* ${STORAGE}/"
+      echo "  $(undo_files)"
     fi
     echo "[restore] depois suba a versão implantada com bin/deploy (last-good: $(cat "${LAST_GOOD}" 2>/dev/null))."
     echo "[restore] não suba o CKAN sem o banco: ele cria um banco vazio."
@@ -85,7 +94,9 @@ main() {
   jq -r --arg cut "${cutoff}" '
     [(.Versions // [])[] | {Key, VersionId, LastModified, deleted: false}] +
     [(.DeleteMarkers // [])[] | {Key, VersionId, LastModified, deleted: true}]
-    | map(select(.LastModified <= $cut and (.Key | endswith("/ckan_storage.tar.gz") | not)))
+    | map(select(.LastModified <= $cut))
+    | map(select(.Key | (endswith("/ckan_storage.tar.gz") or endswith("/")
+        or startswith("backups/ckan/webassets/")) | not))
     | group_by(.Key) | map(max_by(.LastModified)) | .[]
     | select(.deleted | not) | [.Key, .VersionId] | @tsv' "${WORK}/versions.json" > "${WORK}/files.tsv"
   mkdir "${WORK}/storage"
@@ -100,11 +111,14 @@ main() {
       die "falha ao baixar ${key} (versão ${version})"
     files=$((files + 1))
   done < "${WORK}/files.tsv"
-  ((files > 0)) || log "aviso: backups/ckan/ não tinha arquivos na data de ${stamp}; os arquivos atuais ficam como estão"
-  STORAGE=$(storage_dir)
-  owner=$(stat -c %u:%g "${STORAGE}")
-  [[ ${owner} != 0:* ]] || die "${STORAGE} pertence ao root; confira o dono do volume (o CKAN grava como ckan)"
-  chown -R "${owner}" "${WORK}/storage"
+  if ((files > 0)); then
+    STORAGE=$(storage_dir)
+    owner=$(stat -c %u:%g "${STORAGE}")
+    [[ ${owner} != 0:* ]] || die "${STORAGE} pertence ao root; confira o dono do volume (o CKAN grava como ckan)"
+    chown -R "${owner}" "${WORK}/storage"
+  else
+    log "aviso: backups/ckan/ não tinha arquivos na data de ${stamp}; os arquivos atuais ficam como estão"
+  fi
 
   log "parando o portal"
   PORTAL_DOWN=1
@@ -129,9 +143,11 @@ main() {
     PREVIOUS_FILES=${PREDEPLOY_DIR}/$(date -u +%Y%m%dT%H%M%SZ)-prerestore-storage
     log "arquivos atuais do ckan_storage guardados em ${PREVIOUS_FILES}"
     mkdir -p "${PREVIOUS_FILES}"
+    FILES_STAGE=moving
     find "${STORAGE}" -mindepth 1 -maxdepth 1 ! -name webassets -exec mv -t "${PREVIOUS_FILES}" {} +
     log "restaurando ${files} arquivos do ckan_storage"
-    cp -a "${WORK}/storage/." "${STORAGE}/"
+    FILES_STAGE=restoring
+    find "${WORK}/storage" -mindepth 1 -maxdepth 1 -exec mv -t "${STORAGE}" {} +
   fi
 
   log "subindo o portal"
@@ -141,7 +157,10 @@ main() {
   # shellcheck disable=SC2016
   compose exec -T ckan sh -c 'ckan -c "$CKAN_INI" search-index rebuild -c'
   log "concluído: ${stamp} restaurado"
-  [[ -z ${PREVIOUS_FILES} ]] || log "confira o portal e apague ${PREVIOUS_FILES}"
+  if [[ -n ${FILES_STAGE} ]]; then
+    log "confira o portal e apague ${PREVIOUS_FILES}; para voltar aos arquivos de antes, com o portal parado:"
+    log "  $(undo_files)"
+  fi
 }
 
 main "$@"

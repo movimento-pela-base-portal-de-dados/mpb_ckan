@@ -11,13 +11,14 @@ A infraestrutura fornece, em `us-east-1`:
   - `ssm:GetParameters` em `/mpb/ckan/*`;
   - pull no ECR em `mpb-ckan/*`;
   - Route 53 na zona do domínio, para o `certbot --dns-route53`;
-  - `s3:ListBucket`, `s3:GetObject` e `s3:PutObject` em `s3://<mpb-data>/backups/postgresql/*` e `backups/ckan/*`, e `s3:DeleteObject`, `s3:ListBucketVersions` e `s3:GetObjectVersion` em `backups/ckan/*`;
+  - `s3:ListBucket` e `s3:ListBucketVersions` no bucket, sem restrição de prefixo (o `bin/restore` lista versões em `backups/postgresql/` e `backups/ckan/`);
+  - `s3:GetObject`, `s3:GetObjectVersion`, `s3:PutObject` e `s3:AbortMultipartUpload` em `s3://<mpb-data>/backups/postgresql/*` e `backups/ckan/*`, e `s3:DeleteObject` só em `backups/ckan/*`;
   - `logs:CreateLogStream` e `logs:PutLogEvents` nos log groups `/mpb/ckan/*`;
   - `cloudwatch:PutMetricData` no namespace `MPB`;
   - `AmazonSSMManagedInstanceCore`.
 - **Parâmetros** em `/mpb/ckan/<CHAVE>`, só para as chaves cujo valor de produção difere do `.env.example`: `CKAN_DOMAIN`, `CKAN_SITE_URL`, porta HTTPS do Nginx, e-mails e `MPB_DATA_BUCKET` (nome do bucket), como `String`; senhas, URLs de banco com senha, segredos de sessão e JWT, senha do sysadmin e `CKAN__DATAPUSHER__API_TOKEN`, como `SecureString`. Os valores secretos são gravados pela operação, fora do state do Terraform.
 - **Logs**: log groups `/mpb/ckan/nginx` e `/mpb/ckan/ckan`, com retenção de 14 dias.
-- **Backup**: bucket com versionamento ligado. Lifecycle que expira `backups/postgresql/` após 30 dias e, em `backups/ckan/`, só as versões substituídas ou apagadas, após 30 dias (a versão atual não expira). Essa regra precisa estar aplicada antes do deploy do backup por sync. Alarme quando a métrica `MPB/BackupSuccess` não chega em 26 horas.
+- **Backup**: bucket com versionamento ligado. Lifecycle que expira `backups/postgresql/` após 30 dias (e as versões antigas desse prefixo após 7 dias) e, em `backups/ckan/`, só as versões substituídas ou apagadas, após 30 dias (a versão atual não expira); os marcadores de exclusão que sobram são removidos. Essa regra precisa estar aplicada antes do deploy do backup por sync. Alarme quando a métrica `MPB/BackupSuccess` não chega em 26 horas.
 - **Monitoramento**: alarmes de status da instância, CPU, memória e disco acima de 80%.
 - **DNS**: registro A do domínio do portal apontando para o Elastic IP.
 - **ECR e OIDC**: repositórios `mpb-ckan/ckan`, `mpb-ckan/db` e `mpb-ckan/nginx`, e a role `github-actions-mpb-ckan-role`, que confia na `main` e nas tags do mpb-ckan e tem push no ECR e `ssm:SendCommand` na EC2.
