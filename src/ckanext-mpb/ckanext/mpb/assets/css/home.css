@@ -111,6 +111,15 @@ html {
   );
 }
 
+@media (max-width: 1579.98px) {
+  .hero-l-triangle-yellow-light,
+  .hero-l-triangle-yellow,
+  .hero-l-triangle-coral {
+    width: 300px;
+    height: 300px;
+  }
+}
+
 @media (max-width: 991.98px) {
   .home-hero-art {
     display: none;
@@ -131,8 +140,8 @@ html {
 .home-hero h2 {
   margin: 0;
   font-family: var(--mpb-font-support);
-  font-size: var(--mpb-fs-body);
-  line-height: var(--mpb-lh-body);
+  font-size: var(--mpb-fs-subtitle);
+  line-height: var(--mpb-lh-subtitle);
   color: var(--mpb-text);
 }
 
@@ -261,7 +270,6 @@ html {
   min-height: 140px;
   padding: 24px 56px 20px 20px;
   border: 1px solid var(--mpb-neutral-200);
-  border-radius: 10px;
   background: var(--mpb-white);
   text-align: left;
   color: inherit;
@@ -400,9 +408,9 @@ html {
 
 .home-about-text p {
   font-family: var(--mpb-font-support);
-  font-size: var(--mpb-fs-body);
+  font-size: var(--mpb-fs-subtitle);
   font-weight: 400;
-  line-height: var(--mpb-lh-body);
+  line-height: var(--mpb-lh-subtitle);
   color: var(--mpb-body-text);
   text-align: left;
 }

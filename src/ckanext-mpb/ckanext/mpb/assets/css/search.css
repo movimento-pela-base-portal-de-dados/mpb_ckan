@@ -26,6 +26,10 @@
 
 /* Resultados */
 
+.search-page .search-form {
+  border-bottom: 1px solid var(--mpb-neutral-400);
+}
+
 .search-page .search-form .search-input {
   margin-bottom: 24px;
 }
@@ -353,6 +357,14 @@
 
 /* Paginação */
 
+.dataset-list .dataset-item {
+  border-bottom: 1px solid var(--mpb-neutral-400);
+}
+
+.dataset-list .dataset-item:last-of-type {
+  border-bottom: 0;
+}
+
 .search-pagination {
   display: flex;
   flex-wrap: wrap;
@@ -361,7 +373,7 @@
   gap: 16px;
   margin-top: 32px;
   padding-top: 24px;
-  border-top: 1px solid var(--mpb-neutral-200);
+  border-top: 1px solid var(--mpb-neutral-400);
   font-family: var(--mpb-font-support);
 }
 
