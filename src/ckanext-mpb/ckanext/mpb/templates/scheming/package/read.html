@@ -1,5 +1,14 @@
 {% ckan_extends %}
 
+{% block package_description %}
+  {% if pkg.private %}
+    <span class="dataset-private badge badge-inverse pull-right">
+      <i class="fa fa-lock"></i>
+      {{ _('Private') }}
+    </span>
+  {% endif %}
+{% endblock %}
+
 {% block package_notes %}{% endblock %}
 
 {% block package_tags %}{% endblock %}

@@ -1,8 +1,32 @@
-{% ckan_extends %}
+{% extends "page.html" %}
 
-{% block help_forgotten_inner %}
-<h2 class="module-heading">Esqueceu sua senha?</h2>
-<div class="module-content">
-  <p>Peça a um administrador do portal para redefinir a sua senha.</p>
-</div>
+{% block subtitle %}Entrar{% endblock %}
+
+{% block page %}
+  <main class="login-screen">
+    <div class="home-hero-art" aria-hidden="true">
+      <span class="hero-triangle hero-l-triangle-yellow-light"></span>
+      <span class="hero-triangle hero-l-triangle-yellow"></span>
+      <span class="hero-triangle hero-l-triangle-coral"></span>
+
+      <span class="hero-triangle hero-r-triangle-yellow-light"></span>
+      <span class="hero-triangle hero-r-triangle-coral"></span>
+    </div>
+    <section class="login">
+      <div class="login-heading">
+        <a class="login-logo" href="{{ h.url_for('home.index') }}" title="Voltar para o portal">
+          <img src="{{ h.url_for_static_or_external(g.site_logo or '/logo-mpb.png') }}" alt="{{ g.site_title }}" width="120" height="120" />
+        </a>
+        <h1 class="visually-hidden">Entrar</h1>
+      </div>
+      {% for category, message in h.get_flashed_messages(with_categories=true) %}
+        <p class="login-alert {{ category }}" role="alert">{{ h.literal(message) }}</p>
+      {% endfor %}
+      {% snippet "user/snippets/login_form.html", error_summary=error_summary %}
+      <div class="login-help">
+        <h2 class="login-help-title">Esqueceu sua senha?</h2>
+        <p>Peça a um administrador do portal para redefinir a sua senha.</p>
+      </div>
+    </section>
+  </main>
 {% endblock %}

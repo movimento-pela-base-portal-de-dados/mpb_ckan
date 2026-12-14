@@ -1,0 +1,26 @@
+{% ckan_extends %}
+
+{% block subtitle %}Histórico {{ g.template_title_delimiter }} {{ pkg.title or pkg.name }}{% endblock %}
+
+{% block primary_content_inner %}
+  <section class="activity-page">
+    {% if activity_types is defined %}
+      {% snippet 'snippets/activity_type_selector.html', id=id, activity_type=activity_type, activity_types=activity_types, blueprint='dataset.activity' %}
+    {% endif %}
+
+    {% if activity_stream|length > 0 %}
+      {% snippet 'snippets/stream.html', activity_stream=activity_stream, id=id, object_type='package' %}
+    {% else %}
+      <p class="activity-empty">
+        {% if activity_type %}Nenhuma atividade desse tipo.{% else %}Nenhuma atividade registrada.{% endif %}
+      </p>
+    {% endif %}
+
+    {% if newer_activities_url or older_activities_url %}
+      <nav class="activity-pagination" aria-label="Páginas do histórico">
+        {% if newer_activities_url %}<a class="btn btn-outline-primary" href="{{ newer_activities_url }}">Mais recentes</a>{% endif %}
+        {% if older_activities_url %}<a class="btn btn-outline-primary" href="{{ older_activities_url }}">Mais antigas</a>{% endif %}
+      </nav>
+    {% endif %}
+  </section>
+{% endblock %}

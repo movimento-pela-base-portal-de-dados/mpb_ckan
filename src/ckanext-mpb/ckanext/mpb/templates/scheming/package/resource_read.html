@@ -1,3 +1,90 @@
 {% ckan_extends %}
 
-{% block resource_more_items %}{% endblock %}
+{%- set exclude_fields = ['name', 'description', 'url', 'format'] -%}
+{%- set schema = h.scheming_get_dataset_schema(dataset_type) -%}
+
+{% block wrapper_class %} dataset-page resource-page{% endblock %}
+
+{% block resource_actions_inner %}
+  {% if h.check_access('package_update', {'id': pkg.id}) %}
+    <li>{% link_for _('Edit resource'), named_route=pkg.type ~ '_resource.edit', id=pkg.name, resource_id=res.id, class_='btn btn-outline-primary', icon='pencil' %}</li>
+  {% endif %}
+  {% if res.url and h.is_url(res.url) %}
+    <li>
+      <a class="btn btn-primary resource-url-analytics" href="{{ res.url }}"{% if res.url_type != 'upload' %} target="_blank" rel="noreferrer"{% endif %}>
+        {% if res.url_type == 'upload' %}
+          <i class="fa fa-arrow-circle-down"></i> {{ _('Download') }}
+        {% else %}
+          <i class="fa fa-external-link"></i> {{ _('Go to resource') }}
+        {% endif %}
+      </a>
+    </li>
+  {% endif %}
+{% endblock %}
+
+{% block resource_content %}
+  <p class="resource-dataset-link">
+    <a href="{{ h.url_for(pkg.type ~ '.read', id=pkg.name) }}">{{ h.dataset_display_name(package) }}</a>
+  </p>
+  <h1 class="dataset-heading-title" title="{{ h.resource_display_name(res) }}">{{ h.resource_display_name(res) }}</h1>
+  {% if res.description %}
+    <div class="dataset-summary">{{ h.render_markdown(res.description) }}</div>
+  {% endif %}
+{% endblock %}
+
+{% block data_preview %}</div>{% endblock %}
+
+{% block resource_additional_information_inner %}
+  {% if res.datastore_active %}
+    {% block resource_data_dictionary %}{{ super() }}{% endblock %}
+  {% endif %}
+  <div class="resource-additional-info">
+    <h2 class="resource-section-title">Informações adicionais</h2>
+    <table class="dataset-fields dataset-fields-table">
+      <tbody>
+        <tr class="dataset-field">
+          <th class="dataset-label" scope="row">Dados atualizados em</th>
+          <td class="dataset-details">{{ h.render_datetime(res.last_modified or res.created, '%d/%m/%Y') or 'desconhecido' }}</td>
+        </tr>
+        <tr class="dataset-field">
+          <th class="dataset-label" scope="row">Metadados atualizados em</th>
+          <td class="dataset-details">{{ h.render_datetime(res.metadata_modified or res.created, '%d/%m/%Y') or 'desconhecido' }}</td>
+        </tr>
+        <tr class="dataset-field">
+          <th class="dataset-label" scope="row">Formato</th>
+          <td class="dataset-details">{{ res.format or res.mimetype_inner or res.mimetype or 'desconhecido' }}</td>
+        </tr>
+        <tr class="dataset-field">
+          <th class="dataset-label" scope="row">Licença</th>
+          <td class="dataset-details">{% snippet "snippets/license.html", pkg_dict=pkg, text_only=True %}</td>
+        </tr>
+        {%- for field in schema.resource_fields -%}
+          {%- if field.field_name not in exclude_fields and field.display_snippet is not none and res[field.field_name] -%}
+            <tr class="dataset-field">
+              <th class="dataset-label" scope="row">{{ h.scheming_language_text(field.label) }}</th>
+              <td class="dataset-details">
+                {%- snippet 'scheming/snippets/display_field.html', field=field, data=res, entity_type='dataset', object_type=dataset_type -%}
+              </td>
+            </tr>
+          {%- endif -%}
+        {%- endfor -%}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}
+
+{% block secondary_content %}
+  {% set others = pkg.resources | rejectattr('id', 'equalto', res.id) | list %}
+  {% if others %}
+    <section class="module resource-others">
+      <div class="resource-others-content">
+        <h2 class="resource-section-title">Outros recursos da pesquisa</h2>
+        <ul class="resource-others-list">
+          {% for other in others %}
+            <li><a href="{{ h.url_for(pkg.type ~ '_resource.read', id=pkg.name, resource_id=other.id) }}">{{ h.resource_display_name(other) }}</a>{% if other.format %} <span class="badge resource-others-format" data-format="{{ other.format.lower() }}">{{ other.format }}</span>{% endif %}</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </section>
+  {% endif %}
+{% endblock %}

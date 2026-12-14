@@ -57,6 +57,22 @@ def require_login():
     return None
 
 
+def require_delete_access():
+    if toolkit.request.endpoint not in c.DELETE_ENDPOINTS:
+        return None
+    try:
+        toolkit.check_access(
+            "package_delete",
+            {"user": toolkit.current_user.name},
+            {"id": toolkit.request.view_args["id"]},
+        )
+    except toolkit.NotAuthorized:
+        return toolkit.abort(403)
+    except toolkit.ObjectNotFound:
+        return None
+    return None
+
+
 def redirect_about_page():
     if toolkit.request.endpoint == "home.about":
         return toolkit.redirect_to(toolkit.url_for("home.index") + f"#{c.ABOUT_ANCHOR}")
