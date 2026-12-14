@@ -16,6 +16,8 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
 PORTAL_DOWN=0
 PRERESTORE=
+PREVIOUS_FILES=
+STORAGE=
 
 on_exit() {
   local status=$?
@@ -27,6 +29,10 @@ on_exit() {
       echo "[restore] para voltar ao banco de antes da restauração:"
       echo "  gunzip -c ${PRERESTORE} | docker compose -p mpb_ckan exec -T db psql -U ${USER_DB} -d template1"
     fi
+    if [[ -n ${PREVIOUS_FILES} && -d ${PREVIOUS_FILES} ]]; then
+      echo "[restore] os arquivos de antes da restauração estão em ${PREVIOUS_FILES}; para voltar a eles:"
+      echo "  find ${STORAGE} -mindepth 1 -maxdepth 1 ! -name webassets -exec rm -rf {} + && mv ${PREVIOUS_FILES}/* ${STORAGE}/"
+    fi
     echo "[restore] depois suba a versão implantada com bin/deploy (last-good: $(cat "${LAST_GOOD}" 2>/dev/null))."
     echo "[restore] não suba o CKAN sem o banco: ele cria um banco vazio."
   } >&2
@@ -34,7 +40,7 @@ on_exit() {
 
 main() {
   region
-  local bucket stamp=${1:-} db name backup_sha stamps storage owner cutoff key version files=0
+  local bucket stamp=${1:-} db name backup_sha stamps owner cutoff key path version files=0
   bucket=$(env_value MPB_DATA_BUCKET)
   [[ -n ${bucket} ]] || die "MPB_DATA_BUCKET não está no .env"
 
@@ -69,8 +75,10 @@ main() {
   done
 
   # Os arquivos como estavam ao fim do backup: o VERSION é gravado depois do sync.
-  cutoff=$(aws s3api head-object --bucket "${bucket}" --key "backups/postgresql/${stamp}/VERSION" \
-    --query LastModified --output text)
+  cutoff=$(aws s3api list-object-versions --bucket "${bucket}" \
+    --prefix "backups/postgresql/${stamp}/VERSION" --output json |
+    jq -r '[(.Versions // [])[] | select(.IsLatest)][0].LastModified // empty')
+  [[ -n ${cutoff} ]] || die "não foi possível ler a data do VERSION de ${stamp}"
   log "baixando os arquivos de backups/ckan/ até ${cutoff}"
   aws s3api list-object-versions --bucket "${bucket}" --prefix backups/ckan/ --output json \
     > "${WORK}/versions.json" || die "não foi possível listar as versões de backups/ckan/"
@@ -82,13 +90,21 @@ main() {
     | select(.deleted | not) | [.Key, .VersionId] | @tsv' "${WORK}/versions.json" > "${WORK}/files.tsv"
   mkdir "${WORK}/storage"
   while IFS=$'\t' read -r key version; do
-    mkdir -p "$(dirname "${WORK}/storage/${key#backups/ckan/}")"
+    path=${key#backups/ckan/}
+    case "/${path}/" in
+      */../* | */./* | //*) die "caminho inválido em backups/ckan/: ${key}" ;;
+    esac
+    mkdir -p "$(dirname "${WORK}/storage/${path}")"
     aws s3api get-object --bucket "${bucket}" --key "${key}" --version-id "${version}" \
-      "${WORK}/storage/${key#backups/ckan/}" > /dev/null ||
+      "${WORK}/storage/${path}" > /dev/null ||
       die "falha ao baixar ${key} (versão ${version})"
     files=$((files + 1))
   done < "${WORK}/files.tsv"
   ((files > 0)) || log "aviso: backups/ckan/ não tinha arquivos na data de ${stamp}; os arquivos atuais ficam como estão"
+  STORAGE=$(storage_dir)
+  owner=$(stat -c %u:%g "${STORAGE}")
+  [[ ${owner} != 0:* ]] || die "${STORAGE} pertence ao root; confira o dono do volume (o CKAN grava como ckan)"
+  chown -R "${owner}" "${WORK}/storage"
 
   log "parando o portal"
   PORTAL_DOWN=1
@@ -110,12 +126,12 @@ main() {
   done
 
   if ((files > 0)); then
+    PREVIOUS_FILES=${PREDEPLOY_DIR}/$(date -u +%Y%m%dT%H%M%SZ)-prerestore-storage
+    log "arquivos atuais do ckan_storage guardados em ${PREVIOUS_FILES}"
+    mkdir -p "${PREVIOUS_FILES}"
+    find "${STORAGE}" -mindepth 1 -maxdepth 1 ! -name webassets -exec mv -t "${PREVIOUS_FILES}" {} +
     log "restaurando ${files} arquivos do ckan_storage"
-    storage=$(storage_dir)
-    owner=$(stat -c %u:%g "${storage}")
-    find "${storage}" -mindepth 1 -maxdepth 1 ! -name webassets -exec rm -rf {} +
-    cp -a "${WORK}/storage/." "${storage}/"
-    chown -R "${owner}" "${storage}"
+    cp -a "${WORK}/storage/." "${STORAGE}/"
   fi
 
   log "subindo o portal"
@@ -125,6 +141,7 @@ main() {
   # shellcheck disable=SC2016
   compose exec -T ckan sh -c 'ckan -c "$CKAN_INI" search-index rebuild -c'
   log "concluído: ${stamp} restaurado"
+  [[ -z ${PREVIOUS_FILES} ]] || log "confira o portal e apague ${PREVIOUS_FILES}"
 }
 
 main "$@"

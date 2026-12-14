@@ -214,12 +214,13 @@ bin/restore                       # lista os backups completos
 bin/restore 20261203T060412Z --yes
 ```
 
-O `bin/restore` para o Nginx, o CKAN e o DataPusher, guarda um dump do banco atual em
-`/var/lib/mpb-ckan/predeploy/`, recria os dois bancos a partir do backup, deixa o `ckan_storage`
-como estava ao fim daquele backup (pelas versões dos objetos em `backups/ckan/`), sobe a stack e
-reconstrói o índice de busca. Um backup de uma versão anterior pode ser restaurado na versão atual:
-ao subir, o CKAN aplica as migrations que faltam. Um backup de uma versão mais nova que a implantada
-é recusado. Se a restauração falhar no meio, o portal fica parado e o script mostra como voltar ao
-banco de antes. Backups anteriores ao backup por sync não têm arquivos em `backups/ckan/`: neles, só
-os bancos são restaurados e os arquivos atuais ficam. Teste a restauração depois do primeiro backup
-e sempre que mudar a versão do PostgreSQL.
+O `bin/restore` para o Nginx, o CKAN e o DataPusher, guarda em `/var/lib/mpb-ckan/predeploy/` um
+dump do banco atual e os arquivos atuais do `ckan_storage` (pasta `<data>-prerestore-storage`, que
+deve ser apagada depois de conferir o portal), recria os dois bancos a partir do backup, deixa o
+`ckan_storage` como estava ao fim daquele backup (pelas versões dos objetos em `backups/ckan/`),
+sobe a stack e reconstrói o índice de busca. Um backup de uma versão anterior pode ser restaurado na
+versão atual: ao subir, o CKAN aplica as migrations que faltam. Um backup de uma versão mais nova
+que a implantada é recusado. Se a restauração falhar no meio, o portal fica parado e o script mostra
+como voltar ao banco e aos arquivos de antes. Backups anteriores ao backup por sync não têm arquivos
+em `backups/ckan/`: neles, só os bancos são restaurados e os arquivos atuais ficam. Teste a
+restauração depois do primeiro backup e sempre que mudar a versão do PostgreSQL.
