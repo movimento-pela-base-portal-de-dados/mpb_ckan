@@ -34,8 +34,10 @@ main() {
   log "arquivos do ckan_storage"
   storage=$(storage_dir)
   if [[ -z $(find "${storage}" -path "${storage}/webassets" -prune -o -type f -print -quit) ]]; then
-    mirror=$(aws s3 ls --recursive "s3://${bucket}/backups/ckan/" | grep -v '/ckan_storage\.tar\.gz$' || true)
-    [[ -z ${mirror} ]] || die "${storage} está vazio e o espelho em backups/ckan/ não; confira o volume antes de sincronizar"
+    mirror=$(aws s3api list-objects-v2 --bucket "${bucket}" --prefix backups/ckan/ \
+      --query "Contents[?!ends_with(Key, '/ckan_storage.tar.gz')] | [0].Key" --output text) \
+      || die "não foi possível listar o espelho em backups/ckan/"
+    [[ ${mirror} == None ]] || die "${storage} está vazio e o espelho em backups/ckan/ não; confira o volume antes de sincronizar"
   fi
   # 2: arquivo pulado; se foi apagado durante o sync, a segunda tentativa passa.
   for attempt in 1 2; do
