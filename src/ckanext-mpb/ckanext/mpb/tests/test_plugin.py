@@ -209,6 +209,9 @@ def test_dataset_pages_redirect_to_pesquisa_pages(app, path, target):
         "/organization/admins/uma-organizacao",
         "/pesquisa/groups/minha-pesquisa",
         "/pesquisa/activity/minha-pesquisa",
+        "/pesquisa/delete/minha-pesquisa",
+        "/feeds/group/um-grupo.atom",
+        "/feeds/organization/uma-organizacao.atom",
     ],
 )
 def test_restricted_pages_require_login(app, path):
@@ -258,3 +261,55 @@ def test_activity_tab_is_hidden_from_anonymous_visitors(app, migrate_db_for):
 @pytest.mark.parametrize("path", ["/user/reset", "/user/reset/algum-usuario"])
 def test_password_reset_pages_are_removed(app, path):
     assert app.get(path).status_code == 404
+
+
+@pytest.mark.ckan_config("ckan.plugins", "mpb")
+@pytest.mark.usefixtures("with_plugins")
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/pesquisa/minha-pesquisa/resource/um-recurso/views",
+        "/pesquisa/minha-pesquisa/resource/um-recurso/view",
+        "/pesquisa/minha-pesquisa/resource/um-recurso/view/uma-view",
+        "/pesquisa/minha-pesquisa/resource/um-recurso/new_view",
+        "/pesquisa/minha-pesquisa/resource/um-recurso/edit_view/uma-view",
+        "/dataset/minha-pesquisa/resource/um-recurso/views",
+    ],
+)
+def test_resource_view_pages_are_removed(app, path):
+    assert app.get(path).status_code == 404
+
+
+@pytest.mark.ckan_config("ckan.plugins", "mpb scheming_datasets")
+@pytest.mark.ckan_config("scheming.dataset_schemas", SCHEMA_OPTION)
+@pytest.mark.usefixtures("with_plugins", "clean_db", "clean_index")
+def test_delete_page_requires_delete_permission(app):
+    organization = factories.Organization()
+    dataset = factories.Dataset(**_pesquisa(organization["id"]))
+    outsider = factories.UserWithToken()
+    admin = factories.UserWithToken(sysadmin=True)
+    path = f"/pesquisa/delete/{dataset['name']}"
+
+    assert app.get(path, headers={"Authorization": outsider["token"]}).status_code == 403
+    assert app.get(path, headers={"Authorization": admin["token"]}).status_code == 200
+
+
+@pytest.mark.ckan_config("ckan.plugins", "mpb")
+@pytest.mark.usefixtures("with_plugins")
+def test_login_page_has_portal_texts(app):
+    body = app.get("/user/login").get_data(as_text=True)
+
+    assert '<h1 class="visually-hidden">Entrar</h1>' in body
+    assert "Peça a um administrador do portal" in body
+    assert "/user/reset" not in body
+
+
+@pytest.mark.ckan_config("ckan.plugins", "mpb")
+@pytest.mark.usefixtures("with_plugins")
+def test_error_pages_are_in_portuguese(app):
+    response = app.get("/pagina-que-nao-existe")
+    body = response.get_data(as_text=True)
+
+    assert response.status_code == 404
+    assert "Página não encontrada" in body
+    assert "Not Found" not in body
