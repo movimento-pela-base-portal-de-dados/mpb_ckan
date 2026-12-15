@@ -280,6 +280,39 @@ def test_resource_view_pages_are_removed(app, path):
     assert app.get(path).status_code == 404
 
 
+@pytest.mark.ckan_config("ckan.plugins", "mpb")
+@pytest.mark.usefixtures("with_plugins", "clean_db")
+def test_group_member_pages_are_removed(app):
+    group = factories.Group()
+    organization = factories.Organization()
+    headers = {"Authorization": factories.UserWithToken(sysadmin=True)["token"]}
+
+    for page in ("members", "manage_members", "member_new", "member_delete", "member_dump"):
+        path = f"/group/{page}/{group['name']}"
+        assert app.get(path, headers=headers).status_code == 404
+        assert app.post(path, headers=headers).status_code in (404, 405)
+
+    for page in ("members", "manage_members"):
+        path = f"/organization/{page}/{organization['name']}"
+        assert app.get(path, headers=headers).status_code == 200
+
+
+@pytest.mark.ckan_config("ckan.plugins", "mpb scheming_datasets datastore datapusher")
+@pytest.mark.ckan_config("ckan.datapusher.api_token", "token")
+@pytest.mark.ckan_config("scheming.dataset_schemas", SCHEMA_OPTION)
+@pytest.mark.usefixtures("with_plugins", "clean_db", "clean_index")
+def test_datastore_page_is_removed(app):
+    organization = factories.Organization()
+    dataset = factories.Dataset(**_pesquisa(organization["id"]))
+    resource = factories.Resource(package_id=dataset["id"], format="PDF")
+    admin = factories.UserWithToken(sysadmin=True)
+    path = f"/dataset/{dataset['name']}/resource_data/{resource['id']}"
+
+    for request in (app.get, app.post):
+        response = request(path, headers={"Authorization": admin["token"]})
+        assert response.status_code == 404
+
+
 @pytest.mark.ckan_config("ckan.plugins", "mpb scheming_datasets")
 @pytest.mark.ckan_config("scheming.dataset_schemas", SCHEMA_OPTION)
 @pytest.mark.usefixtures("with_plugins", "clean_db", "clean_index")

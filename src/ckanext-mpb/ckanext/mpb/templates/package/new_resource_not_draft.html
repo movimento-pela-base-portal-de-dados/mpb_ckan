@@ -1,6 +1,6 @@
 {% ckan_extends %}
 
-{% block wrapper_class %} dataset-page resource-form-page{% endblock %}
+{% block wrapper_class %} dataset-page form-page{% endblock %}
 
 {% block content_action %}
   <a class="btn btn-outline-primary" href="{{ h.url_for(pkg.type ~ '.resources', id=pkg.name) }}"><i class="fa fa-arrow-left" aria-hidden="true"></i> Voltar aos recursos</a>
@@ -20,6 +20,6 @@
 
 {% block primary_content_inner %}
   <h1 class="resource-section-title">Adicionar recurso</h1>
-  <p class="resource-form-help">Um recurso é um arquivo ou um link com o conteúdo da pesquisa, como relatório, planilha ou apresentação.</p>
+  <p class="form-page-help">Um recurso é um arquivo ou um link com o conteúdo da pesquisa, como relatório, planilha ou apresentação.</p>
   {{ self.form() }}
 {% endblock %}

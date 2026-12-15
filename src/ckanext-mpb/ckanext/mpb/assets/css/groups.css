@@ -1,0 +1,91 @@
+.groups-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.groups-heading .btn-primary {
+  border-color: var(--mpb-yellow-light);
+  background-color: var(--mpb-yellow-light);
+  color: var(--mpb-dark);
+  font-weight: 600;
+}
+
+.groups-heading .btn-primary:hover,
+.groups-heading .btn-primary:focus-visible {
+  border-color: var(--mpb-yellow);
+  background-color: var(--mpb-yellow);
+}
+
+.groups-page .groups-row {
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+}
+
+.groups-empty {
+  font-family: var(--mpb-font-support);
+  font-size: var(--mpb-fs-body);
+  line-height: var(--mpb-lh-body);
+  color: var(--mpb-neutral-600);
+}
+
+/* Página do grupo */
+
+.group-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 32px;
+  padding: 0 24px 24px;
+}
+
+.group-heading img {
+  flex: 0 0 auto;
+  width: 120px;
+  height: 90px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+.group-heading-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.group-heading-count {
+  margin: 8px 0 0;
+  font-family: var(--mpb-font-support);
+  font-size: var(--mpb-fs-small);
+  line-height: var(--mpb-lh-small);
+  font-weight: 600;
+  color: var(--mpb-neutral-600);
+}
+
+.wrapper.dataset-page.group-page {
+  padding: 24px 0;
+}
+
+.dataset-page.group-page > .primary {
+  padding-left: calc(var(--bs-gutter-x) * 0.5);
+}
+
+.dataset-page.group-page > .secondary {
+  padding: 0 calc(var(--bs-gutter-x) * 0.5);
+}
+
+.dataset-page.group-page > .primary > .module > .module-content {
+  margin: 0;
+  padding: 24px;
+}
+
+.dataset-page.group-page > .primary > .module > .page-header.module-content {
+  padding: 0 24px;
+}
+
+@media (max-width: 767.98px) {
+  .group-heading {
+    flex-direction: column;
+    gap: 16px;
+  }
+}

@@ -48,8 +48,18 @@ RESOURCE_VIEW_ENDPOINTS = frozenset(
     for blueprint in (f"{DATASET_TYPE}_resource", "dataset_resource", "resource")
     for view in ("views", "view", "edit_view")
 )
+GROUP_MEMBER_ENDPOINTS = frozenset(
+    f"group.{view}"
+    for view in ("members", "manage_members", "member_new", "member_delete", "member_dump")
+)
 REMOVED_ENDPOINTS = frozenset(
-    {"user.request_reset", "user.perform_reset", *RESOURCE_VIEW_ENDPOINTS}
+    {
+        "user.request_reset",
+        "user.perform_reset",
+        "datapusher.resource_data",
+        *RESOURCE_VIEW_ENDPOINTS,
+        *GROUP_MEMBER_ENDPOINTS,
+    }
 )
 DELETE_ENDPOINTS = frozenset({f"{DATASET_TYPE}.delete", "dataset.delete"})
 LOGIN_REQUIRED_ENDPOINTS = frozenset(

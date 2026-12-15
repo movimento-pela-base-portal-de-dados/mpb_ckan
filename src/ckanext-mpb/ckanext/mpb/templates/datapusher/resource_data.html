@@ -1,0 +1,87 @@
+{% ckan_extends %}
+
+{% block subtitle %}Dados da planilha {{ g.template_title_delimiter }} {{ h.resource_display_name(res) }} {{ g.template_title_delimiter }} {{ h.dataset_display_name(pkg) }}{% endblock %}
+
+{% block wrapper_class %} dataset-page form-page{% endblock %}
+
+{% block content_action %}
+  <a class="btn btn-outline-primary" href="{{ h.url_for(pkg.type ~ '_resource.read', id=pkg.name, resource_id=res.id) }}"><i class="fa fa-eye" aria-hidden="true"></i> Ver recurso</a>
+{% endblock %}
+
+{% block inner_primary_nav %}
+  {{ h.build_nav_icon('datapusher.resource_data', 'Dados da planilha', id=pkg.name, resource_id=res.id, icon='table') }}
+{% endblock %}
+
+{% block secondary_content %}
+  <section class="module module-narrow dataset-heading">
+    <div class="module-content">
+      <p class="dataset-heading-title"><a href="{{ h.url_for(pkg.type ~ '.read', id=pkg.name) }}">{{ h.dataset_display_name(pkg) }}</a></p>
+    </div>
+  </section>
+{% endblock %}
+
+{% block primary_content_inner %}
+  {% set upload_error = status.error.message if status.error else none %}
+  {% set task_error = status.task_info.error if status.task_info else none %}
+
+  <h1 class="resource-section-title">{{ h.resource_display_name(res) }}</h1>
+  <p class="form-page-help">Carrega os dados da planilha (CSV ou XLSX) no DataStore, para que possam ser consultados pela API.</p>
+
+  {% if upload_error or task_error %}
+    <div class="error-explanation" role="alert">
+      <p>Não foi possível carregar a planilha</p>
+      {% if upload_error %}
+        {{ upload_error }}
+      {% elif task_error is string %}
+        {{ task_error }}
+      {% elif task_error is mapping %}
+        {{ task_error.message }}
+        {% for key, value in task_error.items() if key != 'message' and value %}
+          <br><strong>{{ key }}</strong>: {{ value }}
+        {% endfor %}
+      {% else %}
+        <pre>{{ task_error | join }}</pre>
+      {% endif %}
+    </div>
+  {% endif %}
+
+  <table class="dataset-fields dataset-fields-table">
+    <tbody>
+      <tr class="dataset-field">
+        <th class="dataset-label" scope="row">Situação</th>
+        <td class="dataset-details">{{ h.datapusher_status_description(status) if status.status else 'Ainda não carregada' }}</td>
+      </tr>
+      <tr class="dataset-field">
+        <th class="dataset-label" scope="row">Última atualização</th>
+        <td class="dataset-details">{{ h.render_datetime(status.last_updated, '%d/%m/%Y, %H:%M') if status.status else 'Nunca' }}</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="form-actions">
+    {% if res.datastore_active %}
+      <form method="post" action="{{ h.url_for('datapusher.delete_datastore_table', id=pkg.id, resource_id=res.id) }}" class="me-auto">
+        {{ h.csrf_input() }}
+        <button class="btn btn-danger" name="delete" type="submit" data-module="confirm-action" data-module-with-data="true" data-module-content="Excluir os dados desta planilha do DataStore? O arquivo continua disponível para download.">Excluir dados</button>
+      </form>
+    {% endif %}
+    <form method="post" action="{{ h.url_for('datapusher.resource_data', id=pkg.name, resource_id=res.id) }}">
+      {{ h.csrf_input() }}
+      <button class="btn btn-primary" name="save" type="submit"><i class="fa fa-cloud-upload" aria-hidden="true"></i> Carregar planilha</button>
+    </form>
+  </div>
+
+  {% if status.status and status.task_info and status.task_info.logs and not upload_error %}
+    <section class="datastore-log">
+      <h2 class="resource-section-title">Registro da carga</h2>
+      <ul class="activity-list">
+        {% for item in status.task_info.logs | sort(attribute='timestamp') %}
+          <li class="activity-item">
+            <p class="activity-text">{% if item.level != 'INFO' %}<strong>{{ item.level }}:</strong> {% endif %}{{ item.message.strip() }}</p>
+            <p class="activity-meta"><time datetime="{{ item.timestamp }}">{{ h.render_datetime(item.timestamp, '%d/%m/%Y, %H:%M') }}</time></p>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+{% endblock %}

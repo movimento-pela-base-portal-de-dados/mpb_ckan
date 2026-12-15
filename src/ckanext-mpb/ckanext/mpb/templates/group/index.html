@@ -1,0 +1,38 @@
+{% ckan_extends %}
+
+{% block subtitle %}Grupos temáticos{% endblock %}
+
+{% block wrapper_class %} dataset-page groups-page{% endblock %}
+
+{% block breadcrumb_content %}
+  <li class="active"><a href="{{ h.url_for(group_type ~ '.index') }}">Grupos temáticos</a></li>
+{% endblock %}
+
+{% block secondary %}{% endblock %}
+
+{% block page_primary_action %}{% endblock %}
+
+{% block primary_content_inner %}
+  <div class="groups-heading">
+    <h1 class="dataset-heading-title">Grupos temáticos</h1>
+    {% if h.check_access('group_create') %}
+      <a class="btn btn-primary" href="{{ h.url_for(group_type ~ '.new') }}"><i class="fa fa-plus" aria-hidden="true"></i> Adicionar Grupo</a>
+    {% endif %}
+  </div>
+  {% if page.items %}
+    <div class="groups-row">
+      {% for group in page.items %}
+        <a href="{{ h.url_for(group_type ~ '.read', id=group.name) }}" class="simple-group-link">
+          {% if group.image_display_url %}
+            <img src="{{ group.image_display_url }}" alt="" class="simple-group-logo">
+          {% endif %}
+          <span class="simple-group-name">{{ group.display_name }}</span>
+          <small class="simple-group-count">{{ group.package_count }} {{ 'pesquisa' if group.package_count == 1 else 'pesquisas' }}</small>
+        </a>
+      {% endfor %}
+    </div>
+    {{ page.pager(q=q or '', sort=sort_by_selected or '') }}
+  {% else %}
+    <p class="groups-empty">Nenhum grupo temático cadastrado.</p>
+  {% endif %}
+{% endblock %}

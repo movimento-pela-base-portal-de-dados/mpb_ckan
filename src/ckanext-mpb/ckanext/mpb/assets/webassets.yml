@@ -13,8 +13,9 @@ mpb-css:
     - css/changes.css
     - css/history.css
     - css/resource.css
-    - css/resource-form.css
+    - css/form.css
     - css/resources-edit.css
+    - css/groups.css
     - css/search.css
     - css/access.css
 
