@@ -11,6 +11,12 @@
 
 {% block wrapper_class %} dataset-page{% endblock %}
 
+{% block content_action %}
+  {% if h.check_access('package_update', {'id': pkg.id}) %}
+    <a class="btn btn-outline-primary" href="{{ h.url_for(pkg.type ~ '.edit', id=pkg.name) }}"><i class="fa fa-wrench" aria-hidden="true"></i> Gerenciar</a>
+  {% endif %}
+{% endblock %}
+
 {% block content_primary_nav %}
   {{ h.build_nav_icon(dataset_type ~ '.read', 'Pesquisa', id=pkg.name, icon='sitemap') }}
   {% if current_user.is_authenticated %}

@@ -1,0 +1,21 @@
+{% ckan_extends %}
+
+{% block wrapper_class %} dataset-page resource-form-page{% endblock %}
+
+{% block content_action %}
+  <a class="btn btn-outline-primary" href="{{ h.url_for(pkg.type ~ '_resource.read', id=pkg.name, resource_id=res.id) }}"><i class="fa fa-eye" aria-hidden="true"></i> Ver recurso</a>
+{% endblock %}
+
+{% block secondary_content %}
+  <section class="module module-narrow dataset-heading">
+    <div class="module-content">
+      <p class="dataset-heading-title"><a href="{{ h.url_for(pkg.type ~ '.read', id=pkg.name) }}">{{ h.dataset_display_name(pkg) }}</a></p>
+    </div>
+  </section>
+{% endblock %}
+
+{% block primary_content_inner %}
+  <h1 class="resource-section-title">{{ h.resource_display_name(res) }}</h1>
+  <p class="resource-form-help"><a href="{{ h.url_for(pkg.type ~ '.resources', id=pkg.name) }}">Ver todos os recursos da pesquisa</a></p>
+  {{ self.form() }}
+{% endblock %}

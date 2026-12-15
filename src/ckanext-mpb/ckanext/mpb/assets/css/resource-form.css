@@ -1,0 +1,263 @@
+.resource-form-page .dataset-heading-title a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.resource-form-page .dataset-heading-title a:hover {
+  text-decoration: underline var(--mpb-yellow) 2px;
+  text-underline-offset: 4px;
+}
+
+.resource-form-page .resource-section-title {
+  margin-bottom: 8px;
+}
+
+.resource-form-help {
+  margin: 0 0 24px;
+  font-family: var(--mpb-font-support);
+  font-size: var(--mpb-fs-small);
+  line-height: var(--mpb-lh-small);
+  color: var(--mpb-neutral-600);
+}
+
+.resource-form-help a {
+  color: var(--mpb-text);
+  text-decoration: underline var(--mpb-yellow) 2px;
+  text-underline-offset: 4px;
+}
+
+.resource-form-help a:hover {
+  text-decoration-thickness: 4px;
+}
+
+.resource-form-page #resource-edit {
+  max-width: 720px;
+}
+
+/* Campos */
+
+.resource-form-page .form-group {
+  margin-bottom: 24px;
+}
+
+.resource-form-page .resource-upload-field .form-group {
+  margin-bottom: 0;
+}
+
+.resource-form-page .form-label {
+  margin-bottom: 8px;
+  font-size: var(--mpb-fs-small);
+  line-height: var(--mpb-lh-small);
+  font-weight: 700;
+  color: var(--mpb-neutral-900);
+}
+
+.resource-form-page .form-control {
+  height: 44px;
+  padding: 8px 12px;
+  border-color: var(--mpb-neutral-400);
+  box-shadow: none;
+  font-size: var(--mpb-fs-body);
+  line-height: var(--mpb-lh-body);
+  color: var(--mpb-text);
+}
+
+.resource-form-page .form-control:focus {
+  border-color: var(--mpb-dark);
+  box-shadow: 0 0 0 0.4rem var(--mpb-focus-ring);
+}
+
+.resource-form-page .form-control::placeholder {
+  color: var(--mpb-neutral-500);
+}
+
+.resource-form-page .form-select {
+  padding-right: 36px;
+}
+
+/* Campo de formato */
+
+.resource-form-page .select2-container.form-control {
+  width: 100% !important;
+  margin: 0;
+  padding: 0;
+}
+
+.resource-form-page .select2-container.form-control .select2-choice {
+  height: 42px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--mpb-white);
+  box-shadow: none;
+  font-family: var(--mpb-font-support);
+  line-height: 42px;
+  color: var(--mpb-text);
+}
+
+.resource-form-page .select2-container.form-control .select2-choice .select2-arrow {
+  border: 0;
+  background: none;
+}
+
+.resource-form-page .select2-container.form-control .select2-choice .select2-arrow b {
+  background-position: 0 9px;
+}
+
+.resource-form-page .select2-container.form-control.select2-container-active {
+  border-color: var(--mpb-dark);
+  box-shadow: 0 0 0 0.4rem var(--mpb-focus-ring);
+}
+
+/* Arquivo ou link */
+
+.resource-form-page .resource-upload-field [role="group"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.resource-form-page .resource-upload-field .btn {
+  top: 0;
+}
+
+.resource-form-page .resource-upload-field .btn-remove-url {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  font-size: var(--mpb-fs-small);
+  line-height: var(--mpb-lh-small);
+  font-weight: 600;
+  color: var(--mpb-dark);
+  text-decoration: underline var(--mpb-coral) 2px;
+  text-underline-offset: 4px;
+}
+
+.resource-form-page .resource-upload-field .btn-remove-url:hover {
+  text-decoration-thickness: 4px;
+}
+
+.resource-form-page .form-control[type="file"] {
+  padding: 0;
+  line-height: 42px;
+}
+
+.resource-form-page .form-control[type="file"]::file-selector-button {
+  height: 42px;
+  margin: 0 12px 0 0;
+  padding: 0 16px;
+  border: 0;
+  border-right: 1px solid var(--mpb-neutral-400);
+  border-radius: 0;
+  background-color: var(--mpb-neutral-100);
+  font-family: var(--mpb-font-support);
+  font-size: var(--mpb-fs-small);
+  font-weight: 600;
+  color: var(--mpb-dark);
+  transition: background-color var(--mpb-transition);
+}
+
+.resource-form-page .form-control[type="file"]:hover::file-selector-button {
+  background-color: var(--mpb-yellow-light) !important;
+}
+
+/* Erros */
+
+.resource-form-page .error-explanation {
+  margin: 0 0 24px;
+  padding: 12px 16px;
+  border: 0;
+  border-left: 4px solid var(--mpb-coral);
+  border-radius: 0;
+  background: var(--mpb-coral-light);
+  font-family: var(--mpb-font-support);
+  font-size: var(--mpb-fs-small);
+  line-height: var(--mpb-lh-small);
+  color: var(--mpb-text);
+}
+
+.resource-form-page .error-explanation p {
+  margin: 0 0 4px;
+  font-weight: 700;
+}
+
+.resource-form-page .error-explanation ul {
+  margin: 0;
+}
+
+.resource-form-page .has-error .form-control {
+  border-color: var(--mpb-coral);
+}
+
+.resource-form-page .error-block {
+  margin-top: 4px;
+  padding: 0;
+  background: none;
+  font-family: var(--mpb-font-support);
+  font-size: var(--mpb-fs-caption);
+  line-height: var(--mpb-lh-caption);
+  font-weight: 600;
+  color: var(--mpb-text);
+}
+
+/* Botões */
+
+.resource-form-page .btn-default {
+  border-color: var(--mpb-dark);
+  background-color: var(--mpb-white);
+  box-shadow: none;
+  color: var(--mpb-dark);
+}
+
+.resource-form-page .btn-default:hover {
+  border-color: var(--mpb-dark);
+  background-color: var(--mpb-dark) !important;
+  color: var(--mpb-white);
+}
+
+.resource-form-page .form-actions {
+  gap: 12px;
+  overflow: visible;
+  margin-top: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.resource-form-page .form-actions .btn {
+  justify-content: center;
+  margin: 0;
+}
+
+.resource-form-page .form-actions .btn-primary {
+  border-color: var(--mpb-yellow-light);
+  background-color: var(--mpb-yellow-light);
+  color: var(--mpb-dark);
+  font-weight: 600;
+}
+
+.resource-form-page .form-actions .btn-primary:hover,
+.resource-form-page .form-actions .btn-primary:focus-visible {
+  border-color: var(--mpb-yellow);
+  background-color: var(--mpb-yellow);
+}
+
+.resource-form-page .form-actions .btn-danger {
+  margin-right: auto;
+  border-color: var(--mpb-coral);
+  background-color: var(--mpb-white);
+  box-shadow: none;
+  color: var(--mpb-dark);
+}
+
+.resource-form-page .form-actions .btn-danger:hover,
+.resource-form-page .form-actions .btn-danger:focus-visible {
+  background-color: var(--mpb-coral-light);
+}

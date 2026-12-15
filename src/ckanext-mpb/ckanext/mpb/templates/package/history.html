@@ -1,0 +1,11 @@
+{% ckan_extends %}
+
+{% block package_archive_notice %}
+  <div class="history-notice" role="note">
+    <i class="fa fa-clock-rotate-left history-notice-icon" aria-hidden="true"></i>
+    <div>
+      <p class="history-notice-title">Você está vendo uma versão anterior desta pesquisa</p>
+      <p class="history-notice-text">Os arquivos podem não corresponder às informações desta versão. <a href="{{ h.url_for(pkg.type ~ '.read', id=pkg.name) }}">Ver a versão atual</a></p>
+    </div>
+  </div>
+{% endblock %}
