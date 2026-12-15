@@ -49,6 +49,11 @@ work_dir() {
   trap 'rm -rf "${WORK}"' EXIT
 }
 
+# Diretório do volume ckan_storage no host.
+storage_dir() {
+  docker volume inspect -f '{{.Mountpoint}}' mpb_ckan_ckan_storage
+}
+
 compose() {
   docker compose -p mpb_ckan --project-directory "${ROOT}" --env-file "${ENV_FILE}" \
     -f "${ROOT}/docker-compose.yml" -f "${ROOT}/docker-compose.aws.yml" "$@"

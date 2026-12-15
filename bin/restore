@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Restaura um backup do S3 sobre a stack de produção: recria os dois bancos do CKAN a partir
-# dos dumps, substitui os arquivos do volume ckan_storage e reconstrói o índice de busca.
+# dos dumps, troca os arquivos do volume ckan_storage pelas versões de backups/ckan/ na data do
+# backup e reconstrói o índice de busca.
 # Antes, guarda um dump do banco atual em /var/lib/mpb-ckan/predeploy/.
 #
 # Uso:
@@ -15,6 +16,17 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
 PORTAL_DOWN=0
 PRERESTORE=
+PREVIOUS_FILES=
+STORAGE=
+FILES_STAGE=
+
+# Comando para voltar aos arquivos de antes da restauração.
+undo_files() {
+  [[ ${FILES_STAGE} == moving ]] ||
+    printf 'find %s -mindepth 1 -maxdepth 1 ! -name webassets -exec rm -rf {} + && ' "${STORAGE}"
+  printf 'find %s -mindepth 1 -maxdepth 1 -exec mv -t %s {} + && ' "${PREVIOUS_FILES}" "${STORAGE}"
+  printf 'find %s -path %s/webassets -prune -o -type f -exec touch {} +\n' "${STORAGE}" "${STORAGE}"
+}
 
 on_exit() {
   local status=$?
@@ -26,6 +38,10 @@ on_exit() {
       echo "[restore] para voltar ao banco de antes da restauração:"
       echo "  gunzip -c ${PRERESTORE} | docker compose -p mpb_ckan exec -T db psql -U ${USER_DB} -d template1"
     fi
+    if [[ -n ${FILES_STAGE} ]]; then
+      echo "[restore] os arquivos de antes da restauração estão em ${PREVIOUS_FILES}; para voltar a eles:"
+      echo "  $(undo_files)"
+    fi
     echo "[restore] depois suba a versão implantada com bin/deploy (last-good: $(cat "${LAST_GOOD}" 2>/dev/null))."
     echo "[restore] não suba o CKAN sem o banco: ele cria um banco vazio."
   } >&2
@@ -33,7 +49,7 @@ on_exit() {
 
 main() {
   region
-  local bucket stamp=${1:-} db name backup_sha stamps
+  local bucket stamp=${1:-} db name backup_sha stamps owner cutoff key path version files=0
   bucket=$(env_value MPB_DATA_BUCKET)
   [[ -n ${bucket} ]] || die "MPB_DATA_BUCKET não está no .env"
 
@@ -61,13 +77,48 @@ main() {
 
   log "baixando ${stamp}"
   aws s3 cp --only-show-errors --recursive "s3://${bucket}/backups/postgresql/${stamp}/" "${WORK}/"
-  aws s3 cp --only-show-errors "s3://${bucket}/backups/ckan/${stamp}/ckan_storage.tar.gz" "${WORK}/"
   for db in CKAN_DB DATASTORE_DB; do
     name=$(env_value "${db}")
     [[ -n ${name} ]] || die "${db} não está no .env"
     [[ -s ${WORK}/${name}.dump ]] || die "o backup ${stamp} não tem o dump de ${name}"
   done
-  gzip -t "${WORK}/ckan_storage.tar.gz"
+
+  # Os arquivos como estavam ao fim do backup: o VERSION é gravado depois do sync.
+  cutoff=$(aws s3api list-object-versions --bucket "${bucket}" \
+    --prefix "backups/postgresql/${stamp}/VERSION" --output json |
+    jq -r '[(.Versions // [])[] | select(.IsLatest)][0].LastModified // empty')
+  [[ -n ${cutoff} ]] || die "não foi possível ler a data do VERSION de ${stamp}"
+  log "baixando os arquivos de backups/ckan/ até ${cutoff}"
+  aws s3api list-object-versions --bucket "${bucket}" --prefix backups/ckan/ --output json \
+    > "${WORK}/versions.json" || die "não foi possível listar as versões de backups/ckan/"
+  jq -r --arg cut "${cutoff}" '
+    [(.Versions // [])[] | {Key, VersionId, LastModified, deleted: false}] +
+    [(.DeleteMarkers // [])[] | {Key, VersionId, LastModified, deleted: true}]
+    | map(select(.LastModified <= $cut))
+    | map(select(.Key | (endswith("/ckan_storage.tar.gz") or endswith("/")
+        or startswith("backups/ckan/webassets/")) | not))
+    | group_by(.Key) | map(max_by(.LastModified)) | .[]
+    | select(.deleted | not) | [.Key, .VersionId] | @tsv' "${WORK}/versions.json" > "${WORK}/files.tsv"
+  mkdir "${WORK}/storage"
+  while IFS=$'\t' read -r key version; do
+    path=${key#backups/ckan/}
+    case "/${path}/" in
+      */../* | */./* | //*) die "caminho inválido em backups/ckan/: ${key}" ;;
+    esac
+    mkdir -p "$(dirname "${WORK}/storage/${path}")"
+    aws s3api get-object --bucket "${bucket}" --key "${key}" --version-id "${version}" \
+      "${WORK}/storage/${path}" > /dev/null ||
+      die "falha ao baixar ${key} (versão ${version})"
+    files=$((files + 1))
+  done < "${WORK}/files.tsv"
+  if ((files > 0)); then
+    STORAGE=$(storage_dir)
+    owner=$(stat -c %u:%g "${STORAGE}")
+    [[ ${owner} != 0:* ]] || die "${STORAGE} pertence ao root; confira o dono do volume (o CKAN grava como ckan)"
+    chown -R "${owner}" "${WORK}/storage"
+  else
+    log "aviso: backups/ckan/ não tinha arquivos na data de ${stamp}; os arquivos atuais ficam como estão"
+  fi
 
   log "parando o portal"
   PORTAL_DOWN=1
@@ -88,10 +139,16 @@ main() {
       < "${WORK}/${name}.dump"
   done
 
-  log "restaurando os arquivos do ckan_storage"
-  gunzip -c "${WORK}/ckan_storage.tar.gz" |
-    compose run --rm --no-deps -T --entrypoint sh ckan -c \
-      'find /var/lib/ckan -mindepth 1 -maxdepth 1 ! -name webassets -exec rm -rf {} + && tar -C /var/lib/ckan -xf -'
+  if ((files > 0)); then
+    PREVIOUS_FILES=${PREDEPLOY_DIR}/$(date -u +%Y%m%dT%H%M%SZ)-prerestore-storage
+    log "arquivos atuais do ckan_storage guardados em ${PREVIOUS_FILES}"
+    mkdir -p "${PREVIOUS_FILES}"
+    FILES_STAGE=moving
+    find "${STORAGE}" -mindepth 1 -maxdepth 1 ! -name webassets -exec mv -t "${PREVIOUS_FILES}" {} +
+    log "restaurando ${files} arquivos do ckan_storage"
+    FILES_STAGE=restoring
+    find "${WORK}/storage" -mindepth 1 -maxdepth 1 -exec mv -t "${STORAGE}" {} +
+  fi
 
   log "subindo o portal"
   compose up -d --no-build --wait --wait-timeout 900
@@ -100,6 +157,10 @@ main() {
   # shellcheck disable=SC2016
   compose exec -T ckan sh -c 'ckan -c "$CKAN_INI" search-index rebuild -c'
   log "concluído: ${stamp} restaurado"
+  if [[ -n ${FILES_STAGE} ]]; then
+    log "confira o portal e apague ${PREVIOUS_FILES}; para voltar aos arquivos de antes, com o portal parado:"
+    log "  $(undo_files)"
+  fi
 }
 
 main "$@"
