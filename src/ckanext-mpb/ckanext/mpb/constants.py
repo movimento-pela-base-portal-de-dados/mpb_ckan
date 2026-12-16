@@ -89,13 +89,17 @@ ABOUT_ANCHOR = "sobre"
 
 PESQUISA_FACETS = {
     "groups": "Grupo temático",
-    "alavanca": "Alavanca",
+    "vocab_alavanca": "Alavanca",
     "vocab_etapa": "Etapa de ensino",
     "tipo_estudo": "Tipo de estudo",
     "ano": "Ano",
 }
-MULTIVALUED_FACETS = {"vocab_etapa": "etapa"}
-CHOICE_FACETS = {"alavanca": "alavanca", "vocab_etapa": "etapa", "tipo_estudo": "tipo_estudo"}
+MULTIVALUED_FACETS = {"vocab_alavanca": "alavanca", "vocab_etapa": "etapa"}
+CHOICE_FACETS = {
+    "vocab_alavanca": "alavanca",
+    "vocab_etapa": "etapa",
+    "tipo_estudo": "tipo_estudo",
+}
 
 CATALOG_PATH = Path(__file__).parent / "catalog.yaml"
 SCHEMA_PATH = Path(__file__).parent / "schemas" / "pesquisa.yaml"
