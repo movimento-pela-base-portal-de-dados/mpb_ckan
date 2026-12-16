@@ -43,8 +43,8 @@ PIPELINE_DATASET_CHOICES = {
         "politicas_educacionais",
         "ensino_aprendizagem",
     ],
-    "alavanca": ["todas", "avaliacao", "curriculo", "formacao_docente"],
-    "etapa": ["educacao_infantil", "ensino_fundamental", "ensino_medio"],
+    "alavanca": ["avaliacao", "curriculo", "formacao_docente", "material_didatico"],
+    "etapa": ["educacao_infantil", "ensino_fundamental", "ensino_medio", "eja", "ensino_superior"],
     "tipo_estudo": [
         "analise",
         "artigo",
@@ -91,7 +91,7 @@ def test_dataset_schema_contains_catalog_metadata_contract():
     assert dataset_fields["title"]["preset"] == "title"
     assert dataset_fields["title"]["required"] is True
     assert dataset_fields["name"]["preset"] == "dataset_slug"
-    assert dataset_fields["tag_string"]["required"] is True
+    assert not dataset_fields["tag_string"].get("required")
     assert dataset_fields["owner_org"]["preset"] == "dataset_organization"
     assert resource_fields["url"]["preset"] == "resource_url_upload"
     assert "format" in resource_fields
@@ -161,6 +161,7 @@ def _pesquisa(owner_org, **overrides):
         "tag_string": "currículo,ensino médio",
         "owner_org": owner_org,
         "tema": "implementacao_bncc",
+        "alavanca": ["curriculo", "material_didatico"],
         "etapa": ["ensino_fundamental", "ensino_medio"],
         "tipo_estudo": "estudo_de_caso",
         "ano": "2024",
@@ -198,6 +199,7 @@ def test_pesquisa_is_created_with_schema_fields():
     )
     shown = call_action("package_show", id=created["id"])
 
+    assert shown["alavanca"] == ["curriculo", "material_didatico"]
     assert shown["etapa"] == ["ensino_fundamental", "ensino_medio"]
     assert shown["publico"] == ["Gestores", "Professores"]
     assert shown["recorte"] == ["estadual"]
@@ -208,11 +210,26 @@ def test_pesquisa_is_created_with_schema_fields():
 @pytest.mark.ckan_config("ckan.plugins", "mpb scheming_datasets")
 @pytest.mark.ckan_config("scheming.dataset_schemas", SCHEMA_OPTION)
 @pytest.mark.usefixtures("with_plugins", "clean_db")
+def test_pesquisa_is_created_without_keywords():
+    sysadmin = factories.Sysadmin()
+    organization = factories.Organization()
+    payload = _pesquisa(organization["id"])
+    del payload["tag_string"]
+
+    created = call_action("package_create", context={"user": sysadmin["name"]}, **payload)
+
+    assert call_action("package_show", id=created["id"])["tags"] == []
+
+
+@pytest.mark.ckan_config("ckan.plugins", "mpb scheming_datasets")
+@pytest.mark.ckan_config("scheming.dataset_schemas", SCHEMA_OPTION)
+@pytest.mark.usefixtures("with_plugins", "clean_db")
 @pytest.mark.parametrize(
     "overrides,field_name",
     [
         ({"tema": "inexistente"}, "tema"),
-        ({"etapa": ["ensino_superior"]}, "etapa"),
+        ({"etapa": ["pos_graduacao"]}, "etapa"),
+        ({"alavanca": ["todas"]}, "alavanca"),
         ({"ano": "dois mil"}, "ano"),
         ({"license_id": "cc-nc"}, "license_id"),
     ],
