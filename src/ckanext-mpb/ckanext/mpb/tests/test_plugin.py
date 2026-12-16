@@ -53,7 +53,7 @@ from pathlib import Path
 
 import pytest
 from ckan.plugins import plugin_loaded
-from ckan.tests import factories
+from ckan.tests import factories, helpers
 
 import ckanext.mpb.plugin as plugin
 from ckanext.mpb import constants, theme
@@ -231,6 +231,38 @@ def test_group_and_organization_lists_open_for_logged_in_users(app, path):
     response = app.get(path, headers={"Authorization": user["token"]})
 
     assert response.status_code == 200
+
+
+@pytest.mark.ckan_config("ckan.plugins", "mpb scheming_datasets activity")
+@pytest.mark.ckan_config("scheming.dataset_schemas", SCHEMA_OPTION)
+@pytest.mark.usefixtures("with_plugins", "clean_db", "clean_index")
+def test_old_version_links_to_old_resources(app, migrate_db_for):
+    migrate_db_for("activity")
+    user = factories.UserWithToken(sysadmin=True)
+    headers = {"Authorization": user["token"]}
+    dataset = factories.Dataset(user=user, **_pesquisa(factories.Organization()["id"]))
+    resource = factories.Resource(user=user, package_id=dataset["id"], name="Nome antigo")
+    context = {"user": user["name"], "ignore_auth": True}
+    activity = helpers.call_action("package_activity_list", context, id=dataset["id"])[0]
+    base = f"/pesquisa/{dataset['name']}"
+    current_url = f"{base}/resource/{resource['id']}"
+    old_url = f"{base}/resources/{resource['id']}/history/{activity['id']}"
+    helpers.call_action("resource_patch", context, id=resource["id"], name="Nome novo")
+
+    version = app.get(f"{base}/history/{activity['id']}", headers=headers).body
+    assert old_url in version
+    assert current_url not in version
+
+    old_resource = app.get(old_url, headers=headers).body
+    assert "Nome antigo" in old_resource
+    assert "history-notice" in old_resource
+    assert f'href="{current_url}"' in old_resource
+    assert f"{current_url}/edit" not in old_resource
+
+    helpers.call_action("resource_delete", context, id=resource["id"])
+    old_resource = app.get(old_url, headers=headers)
+    assert old_resource.status_code == 200
+    assert f'href="{current_url}"' not in old_resource.body
 
 
 @pytest.mark.ckan_config("ckan.plugins", "mpb scheming_datasets activity")

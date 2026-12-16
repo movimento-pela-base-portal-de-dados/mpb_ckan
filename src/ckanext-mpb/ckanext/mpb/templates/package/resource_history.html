@@ -1,0 +1,11 @@
+{% ckan_extends %}
+
+{% block package_archive_notice %}
+  {% set is_current = g.pkg.resources | selectattr('id', 'equalto', res.id) | list %}
+  {% if is_current %}
+    {% set url = h.url_for(pkg.type ~ '_resource.read', id=pkg.name, resource_id=res.id) %}
+  {% else %}
+    {% set url = h.url_for(pkg.type ~ '.read', id=pkg.name) %}
+  {% endif %}
+  {% snippet 'package/snippets/history_notice.html', title='Você está vendo uma versão anterior deste recurso', url=url %}
+{% endblock %}
