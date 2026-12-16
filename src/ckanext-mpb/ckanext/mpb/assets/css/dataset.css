@@ -521,6 +521,47 @@
   border-bottom: 1px solid var(--mpb-neutral-300);
 }
 
+.activity-item-with-icon {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.activity-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.activity-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background-color: var(--mpb-neutral-200);
+  font-size: var(--mpb-fs-small);
+  color: var(--mpb-neutral-900);
+}
+
+.activity-icon-new {
+  background-color: var(--mpb-teal);
+}
+
+.activity-icon-changed {
+  background-color: var(--mpb-yellow-light);
+}
+
+.activity-icon-deleted {
+  background-color: var(--mpb-coral);
+}
+
+.activity-icon-follow {
+  background-color: var(--mpb-violet);
+  color: var(--mpb-white);
+}
+
 .activity-text {
   margin: 0 0 4px;
   font-size: var(--mpb-fs-body);

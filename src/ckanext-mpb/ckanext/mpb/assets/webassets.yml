@@ -11,7 +11,11 @@ mpb-css:
     - css/footer.css
     - css/dataset.css
     - css/changes.css
+    - css/history.css
     - css/resource.css
+    - css/form.css
+    - css/resources-edit.css
+    - css/groups.css
     - css/search.css
     - css/access.css
 

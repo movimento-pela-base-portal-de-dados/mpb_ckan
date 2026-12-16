@@ -1,0 +1,21 @@
+{% ckan_extends %}
+
+{% block subtitle %}Novo grupo temático{% endblock %}
+
+{% block wrapper_class %} dataset-page form-page{% endblock %}
+
+{% block breadcrumb_content %}
+  <li><a href="{{ h.url_for(group_type ~ '.index') }}">Grupos temáticos</a></li>
+  <li class="active"><a href="{{ h.url_for(group_type ~ '.new') }}">Novo grupo</a></li>
+{% endblock %}
+
+{% block secondary %}{% endblock %}
+
+{% block primary_content_inner %}
+  <div class="groups-heading">
+    <h1 class="dataset-heading-title">Novo grupo temático</h1>
+    <a class="btn btn-outline-primary" href="{{ h.url_for(group_type ~ '.index') }}"><i class="fa fa-arrow-left" aria-hidden="true"></i> Voltar aos grupos</a>
+  </div>
+  <p class="form-page-help">Os grupos organizam as pesquisas por tema. Eles aparecem na Home e nos filtros da busca.</p>
+  {{ self.form() }}
+{% endblock %}

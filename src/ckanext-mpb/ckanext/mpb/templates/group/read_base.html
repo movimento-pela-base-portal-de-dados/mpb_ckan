@@ -1,0 +1,35 @@
+{% ckan_extends %}
+
+{% block wrapper_class %} dataset-page group-page{% endblock %}
+
+{% block breadcrumb_content %}
+  <li><a href="{{ h.url_for(group_type ~ '.index') }}">Grupos temáticos</a></li>
+  <li class="active"><a href="{{ h.url_for(group_type ~ '.read', id=group_dict.name) }}">{{ group_dict.display_name|truncate(35) }}</a></li>
+{% endblock %}
+
+{% block content_action %}
+  {% if h.check_access('group_update', {'id': group_dict.id}) %}
+    <a class="btn btn-outline-primary" href="{{ h.url_for(group_type ~ '.edit', id=group_dict.name) }}"><i class="fa fa-wrench" aria-hidden="true"></i> Gerenciar</a>
+  {% endif %}
+{% endblock %}
+
+{% block content_primary_nav %}
+  {{ h.build_nav_icon(group_type ~ '.read', 'Pesquisas', id=group_dict.name, icon='sitemap') }}
+  {{ h.build_nav_icon(group_type ~ '.about', 'Sobre', id=group_dict.name, icon='info-circle') }}
+  {% if h.plugin_loaded('activity') %}
+    {{ h.build_nav_icon('activity.group_activity', 'Histórico', id=group_dict.name, offset=0, icon='clock') }}
+  {% endif %}
+{% endblock %}
+
+{% block secondary_content %}
+  <section class="group-heading">
+    <img src="{{ group_dict.image_display_url or h.url_for_static('/base/images/placeholder-group.png') }}" alt="" width="120" height="90">
+    <div class="group-heading-text">
+      <h1 class="dataset-heading-title">{{ group_dict.display_name }}{% if group_dict.state == 'deleted' %} [Excluído]{% endif %}</h1>
+      {% if group_dict.description %}
+        <p class="dataset-summary">{{ h.markdown_extract(group_dict.description, 180) }}</p>
+      {% endif %}
+      <p class="group-heading-count">{{ group_dict.package_count }} {{ 'pesquisa' if group_dict.package_count == 1 else 'pesquisas' }}</p>
+    </div>
+  </section>
+{% endblock %}

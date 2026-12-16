@@ -1,0 +1,25 @@
+{% ckan_extends %}
+
+{% block subtitle %}Sobre {{ g.template_title_delimiter }} {{ group_dict.display_name }}{% endblock %}
+
+{% block primary_content_inner %}
+  {% set extras = h.sorted_extras(group_dict.extras) if group_dict.extras else [] %}
+  <h2 class="resource-section-title">Sobre o grupo</h2>
+  {% if group_dict.description %}
+    <div class="dataset-summary">{{ h.render_markdown(group_dict.description) }}</div>
+  {% else %}
+    <p class="groups-empty">Este grupo ainda não tem descrição.</p>
+  {% endif %}
+  {% if extras %}
+    <table class="dataset-fields dataset-fields-table">
+      <tbody>
+        {% for key, value in extras %}
+          <tr class="dataset-field">
+            <th class="dataset-label" scope="row">{{ key }}</th>
+            <td class="dataset-details">{{ value }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% endif %}
+{% endblock %}

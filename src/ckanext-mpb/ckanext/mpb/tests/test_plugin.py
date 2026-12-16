@@ -53,7 +53,7 @@ from pathlib import Path
 
 import pytest
 from ckan.plugins import plugin_loaded
-from ckan.tests import factories
+from ckan.tests import factories, helpers
 
 import ckanext.mpb.plugin as plugin
 from ckanext.mpb import constants, theme
@@ -236,6 +236,38 @@ def test_group_and_organization_lists_open_for_logged_in_users(app, path):
 @pytest.mark.ckan_config("ckan.plugins", "mpb scheming_datasets activity")
 @pytest.mark.ckan_config("scheming.dataset_schemas", SCHEMA_OPTION)
 @pytest.mark.usefixtures("with_plugins", "clean_db", "clean_index")
+def test_old_version_links_to_old_resources(app, migrate_db_for):
+    migrate_db_for("activity")
+    user = factories.UserWithToken(sysadmin=True)
+    headers = {"Authorization": user["token"]}
+    dataset = factories.Dataset(user=user, **_pesquisa(factories.Organization()["id"]))
+    resource = factories.Resource(user=user, package_id=dataset["id"], name="Nome antigo")
+    context = {"user": user["name"], "ignore_auth": True}
+    activity = helpers.call_action("package_activity_list", context, id=dataset["id"])[0]
+    base = f"/pesquisa/{dataset['name']}"
+    current_url = f"{base}/resource/{resource['id']}"
+    old_url = f"{base}/resources/{resource['id']}/history/{activity['id']}"
+    helpers.call_action("resource_patch", context, id=resource["id"], name="Nome novo")
+
+    version = app.get(f"{base}/history/{activity['id']}", headers=headers).body
+    assert old_url in version
+    assert current_url not in version
+
+    old_resource = app.get(old_url, headers=headers).body
+    assert "Nome antigo" in old_resource
+    assert "history-notice" in old_resource
+    assert f'href="{current_url}"' in old_resource
+    assert f"{current_url}/edit" not in old_resource
+
+    helpers.call_action("resource_delete", context, id=resource["id"])
+    old_resource = app.get(old_url, headers=headers)
+    assert old_resource.status_code == 200
+    assert f'href="{current_url}"' not in old_resource.body
+
+
+@pytest.mark.ckan_config("ckan.plugins", "mpb scheming_datasets activity")
+@pytest.mark.ckan_config("scheming.dataset_schemas", SCHEMA_OPTION)
+@pytest.mark.usefixtures("with_plugins", "clean_db", "clean_index")
 def test_activity_tab_is_hidden_from_anonymous_visitors(app, migrate_db_for):
     migrate_db_for("activity")
     organization = factories.Organization()
@@ -278,6 +310,39 @@ def test_password_reset_pages_are_removed(app, path):
 )
 def test_resource_view_pages_are_removed(app, path):
     assert app.get(path).status_code == 404
+
+
+@pytest.mark.ckan_config("ckan.plugins", "mpb")
+@pytest.mark.usefixtures("with_plugins", "clean_db")
+def test_group_member_pages_are_removed(app):
+    group = factories.Group()
+    organization = factories.Organization()
+    headers = {"Authorization": factories.UserWithToken(sysadmin=True)["token"]}
+
+    for page in ("members", "manage_members", "member_new", "member_delete", "member_dump"):
+        path = f"/group/{page}/{group['name']}"
+        assert app.get(path, headers=headers).status_code == 404
+        assert app.post(path, headers=headers).status_code in (404, 405)
+
+    for page in ("members", "manage_members"):
+        path = f"/organization/{page}/{organization['name']}"
+        assert app.get(path, headers=headers).status_code == 200
+
+
+@pytest.mark.ckan_config("ckan.plugins", "mpb scheming_datasets datastore datapusher")
+@pytest.mark.ckan_config("ckan.datapusher.api_token", "token")
+@pytest.mark.ckan_config("scheming.dataset_schemas", SCHEMA_OPTION)
+@pytest.mark.usefixtures("with_plugins", "clean_db", "clean_index")
+def test_datastore_page_is_removed(app):
+    organization = factories.Organization()
+    dataset = factories.Dataset(**_pesquisa(organization["id"]))
+    resource = factories.Resource(package_id=dataset["id"], format="PDF")
+    admin = factories.UserWithToken(sysadmin=True)
+    path = f"/dataset/{dataset['name']}/resource_data/{resource['id']}"
+
+    for request in (app.get, app.post):
+        response = request(path, headers={"Authorization": admin["token"]})
+        assert response.status_code == 404
 
 
 @pytest.mark.ckan_config("ckan.plugins", "mpb scheming_datasets")

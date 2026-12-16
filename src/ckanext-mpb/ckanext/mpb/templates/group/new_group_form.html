@@ -1,0 +1,7 @@
+{% ckan_extends %}
+
+{% block custom_fields %}
+  {% if data.extras %}{{ super() }}{% endif %}
+{% endblock %}
+
+{% block save_text %}{{ 'Salvar alterações' if action == 'edit' else 'Criar grupo' }}{% endblock %}

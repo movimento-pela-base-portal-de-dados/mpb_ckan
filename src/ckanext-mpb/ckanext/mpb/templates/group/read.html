@@ -1,13 +1,26 @@
 {% ckan_extends %}
 
+{% block wrapper_class %} dataset-page search-page group-page{% endblock %}
+
+{% block groups_search_form %}
+  {% set sorting = [
+    (_('Relevance'), 'score desc, metadata_modified desc'),
+    (_('Name Ascending'), 'title_string asc'),
+    (_('Name Descending'), 'title_string desc'),
+    (_('Last Modified'), 'metadata_modified desc')
+  ] %}
+  {% snippet 'snippets/search_form.html', form_id='group-datasets-search-form', type=h.default_package_type(), query=q, sorting=sorting, sorting_selected=sort_by_selected, count=page.item_count, show_empty=request.args, fields=fields %}
+{% endblock %}
+
+{% block page_pagination %}
+  {% if page.page_count > 1 %}
+    <nav class="search-pagination" aria-label="Paginação">
+      <p class="search-pagination-range">Mostrando {{ page.first_item }}–{{ page.last_item }} de {{ page.item_count }} pesquisas</p>
+      {{ page.pager(q=q, symbol_previous='‹ Anterior', symbol_next='Próxima ›') }}
+    </nav>
+  {% endif %}
+{% endblock %}
+
 {% block secondary_content %}
   {{ super.super() }}
-  <div class="filters">
-    <div>
-      {% for facet in facet_titles %}
-        {% snippet 'snippets/facet_list.html', title=facet_titles[facet], name=facet, extras={'id':group_dict.id}, search_facets=search_facets %}
-      {% endfor %}
-    </div>
-    <a class="close no-text hide-filters"><i class="fa fa-times-circle"></i><span class="text">Fechar</span></a>
-  </div>
 {% endblock %}

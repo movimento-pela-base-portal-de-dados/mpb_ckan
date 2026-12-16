@@ -1,0 +1,25 @@
+{% ckan_extends %}
+
+{% block wrapper_class %} dataset-page form-page{% endblock %}
+
+{% block content_action %}
+  <a class="btn btn-outline-primary" href="{{ h.url_for(pkg.type ~ '.resources', id=pkg.name) }}"><i class="fa fa-arrow-left" aria-hidden="true"></i> Voltar aos recursos</a>
+{% endblock %}
+
+{% block content_primary_nav %}
+  <li class="active"><a href="#"><i class="fa fa-plus" aria-hidden="true"></i> Novo recurso</a></li>
+{% endblock %}
+
+{% block secondary_content %}
+  <section class="module module-narrow dataset-heading">
+    <div class="module-content">
+      <p class="dataset-heading-title"><a href="{{ h.url_for(pkg.type ~ '.read', id=pkg.name) }}">{{ h.dataset_display_name(pkg) }}</a></p>
+    </div>
+  </section>
+{% endblock %}
+
+{% block primary_content_inner %}
+  <h1 class="resource-section-title">Adicionar recurso</h1>
+  <p class="form-page-help">Um recurso é um arquivo ou um link com o conteúdo da pesquisa, como relatório, planilha ou apresentação.</p>
+  {{ self.form() }}
+{% endblock %}

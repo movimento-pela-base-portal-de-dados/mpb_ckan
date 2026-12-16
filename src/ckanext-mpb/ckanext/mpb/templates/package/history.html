@@ -1,0 +1,5 @@
+{% ckan_extends %}
+
+{% block package_archive_notice %}
+  {% snippet 'package/snippets/history_notice.html', title='Você está vendo uma versão anterior desta pesquisa', url=h.url_for(pkg.type ~ '.read', id=pkg.name) %}
+{% endblock %}

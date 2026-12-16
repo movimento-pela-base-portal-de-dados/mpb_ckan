@@ -1,0 +1,37 @@
+{% ckan_extends %}
+
+{% block wrapper_class %} dataset-page resources-edit-page{% endblock %}
+
+{% block content_action %}
+  <a class="btn btn-outline-primary" href="{{ h.url_for(pkg.type ~ '.read', id=pkg.name) }}"><i class="fa fa-eye" aria-hidden="true"></i> Ver pesquisa</a>
+{% endblock %}
+
+{% block secondary_content %}
+  <section class="module module-narrow dataset-heading">
+    <div class="module-content">
+      <h1 class="dataset-heading-title">{{ h.dataset_display_name(pkg) }}</h1>
+    </div>
+  </section>
+{% endblock %}
+
+{% block primary_content_inner %}
+  <div class="resources-edit-toolbar">
+    <h2 class="resource-section-title">Recursos da pesquisa</h2>
+    <div class="resources-edit-actions">
+      <div class="page_primary_action"></div>
+      {% if h.check_access('resource_create', {'package_id': pkg.id}) %}
+        <a class="btn btn-outline-primary" href="{{ h.url_for(pkg.type ~ '_resource.new', id=pkg.name) }}"><i class="fa fa-plus" aria-hidden="true"></i> Adicionar recurso</a>
+      {% endif %}
+    </div>
+  </div>
+  {% if pkg.resources %}
+    <p class="resources-edit-help">Arraste os recursos para mudar a ordem em que aparecem na página da pesquisa e clique em "Salvar ordem". Para editar um recurso, clique no nome dele.</p>
+    <ul class="resource-list" data-module="resource-reorder" data-module-id="{{ pkg.id }}">
+      {% for resource in pkg.resources %}
+        {% snippet 'package/snippets/resource_item.html', pkg=pkg, res=resource, url_is_edit=true, can_edit=true %}
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="resources-edit-empty">Esta pesquisa ainda não tem recursos.</p>
+  {% endif %}
+{% endblock %}

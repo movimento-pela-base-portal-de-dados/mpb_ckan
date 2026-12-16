@@ -133,7 +133,9 @@ def test_categories_facet_appears_when_groups_exist(app):
 
     assert "Grupo temático" in search_body
     assert "Currículo" in search_body
-    assert "Etapa de ensino" in group_body
+    assert "/pesquisa/mpb-pesquisa-teste" in group_body
+    assert "Etapa de ensino" not in group_body
+    assert "Membros" not in group_body
     assert "license_id" not in group_body
 
 

@@ -1,0 +1,10 @@
+{% ckan_extends %}
+
+{% set menu_label = 'Arquivo ou link' %}
+
+{% block url_type_select %}
+  {% if is_upload_enabled %}
+    <button type="button" class="btn btn-default" id="resource-upload-button" onclick="document.getElementById('resource-url-upload').checked = true; document.getElementById('field-resource-upload').click();"><i class="fa fa-cloud-upload" aria-hidden="true"></i> Enviar arquivo</button>
+  {% endif %}
+  <button type="button" class="btn btn-default" id="resource-link-button" onclick="document.getElementById('resource-url-link').checked = true; document.getElementById('field-resource-url').focus();"><i class="fa fa-globe" aria-hidden="true"></i> Informar link</button>
+{% endblock %}
