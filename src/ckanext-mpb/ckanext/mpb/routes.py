@@ -1,4 +1,5 @@
 import ckan.plugins.toolkit as toolkit
+from ckan.lib import authenticator
 from flask import Blueprint
 
 from ckanext.mpb import constants as c
@@ -70,6 +71,25 @@ def require_delete_access():
         return toolkit.abort(403)
     except toolkit.ObjectNotFound:
         return None
+    return None
+
+
+def require_password_to_delete_user():
+    if toolkit.request.endpoint != "user.delete" or toolkit.current_user.is_anonymous:
+        return None
+    edit_page = toolkit.url_for("user.edit", id=toolkit.request.view_args["id"])
+    if toolkit.request.method != "POST":
+        return toolkit.redirect_to(edit_page)
+    user = authenticator.ckan_authenticator(
+        {
+            "login": toolkit.current_user.name,
+            "password": toolkit.request.form.get("old_password", ""),
+            "check_captcha": False,
+        }
+    )
+    if user is None or user.id != toolkit.current_user.id:
+        toolkit.h.flash_error("Senha incorreta. A conta não foi excluída.")
+        return toolkit.redirect_to(edit_page)
     return None
 
 

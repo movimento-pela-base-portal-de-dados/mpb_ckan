@@ -16,6 +16,7 @@ mpb-css:
     - css/form.css
     - css/resources-edit.css
     - css/groups.css
+    - css/user.css
     - css/search.css
     - css/access.css
 
@@ -24,3 +25,8 @@ mpb-js:
   contents:
     - js/header.js
     - js/dataset.js
+
+mpb-user-js:
+  output: ckanext-mpb/%(version)s-mpb-user.js
+  contents:
+    - js/user.js

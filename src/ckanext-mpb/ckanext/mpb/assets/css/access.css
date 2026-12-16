@@ -44,7 +44,7 @@
 }
 
 .login,
-.error {
+.error-page .error {
   max-width: 480px;
   margin: 0 auto;
   padding: 64px 0 80px;
@@ -147,7 +147,7 @@
   color: var(--mpb-neutral-700);
 }
 
-.error {
+.error-page .error {
   max-width: 640px;
   margin: 0;
   padding-right: 12px;

@@ -1,0 +1,77 @@
+{% ckan_extends %}
+
+{% import 'macros/form.html' as form %}
+
+{% set is_own_profile = user_dict.id == current_user.id %}
+{% set is_deleted = user_dict.state == 'deleted' %}
+{% set is_password_form = data.save == 'password' %}
+{% set password_label = 'Senha atual' if is_own_profile else 'Sua senha' %}
+{% set labels = {
+  'Nome': 'Nome de usuário',
+  'Senha': 'Nova senha',
+  'Password1': 'Confirmar nova senha',
+  _('Old Password'): password_label,
+  _('Sysadmin Password'): password_label,
+} %}
+{% set summary = {} %}
+{% for key, message in (error_summary or {}).items() %}
+  {% do summary.update({labels.get(key, key): message}) %}
+{% endfor %}
+{% set error_summary = summary %}
+
+{% block form %}
+  <form id="user-edit-form" class="user-profile-form" method="post" action="{{ h.url_for('user.edit', id=user_dict.name) }}" enctype="multipart/form-data" data-confirm-password="{{ 'email' if is_own_profile else 'always' }}">
+    {{ h.csrf_input() }}
+    {% if not is_password_form %}{{ form.errors(error_summary) }}{% endif %}
+
+    {% block core_fields %}
+      {% include 'user/snippets/photo_field.html' %}
+
+      {{ form.input('fullname', label='Nome completo', id='field-fullname', placeholder='ex.: Maria da Silva', value=data.fullname, error=errors.fullname, classes=['control-full'], attrs={'class': 'form-control', 'autocomplete': 'off'}) }}
+
+      {% if current_user.sysadmin %}
+        {% call form.input('name', label='Nome de usuário', id='field-username', value=data.name, error=errors.name, classes=['control-full'], attrs={'class': 'form-control', 'autocomplete': 'off', 'autocapitalize': 'none'}, is_required=true) %}
+          {{ form.info('Letras minúsculas sem acento, números, hífen (-) e sublinhado (_).') }}
+        {% endcall %}
+      {% else %}
+        {% call form.input('name', label='Nome de usuário', id='field-username', value=data.name, error=errors.name, classes=['control-full'], attrs={'class': 'form-control', 'readonly': ''}) %}
+          {{ form.info('Só um administrador do portal pode trocar o nome de usuário.') }}
+        {% endcall %}
+      {% endif %}
+
+      {{ form.input('email', label='E-mail', id='field-email', type='email', placeholder='ex.: maria@exemplo.org.br', value=data.email, error=errors.email, classes=['control-full'], attrs={'class': 'form-control', 'autocomplete': 'off', 'data-saved-email': user_dict.email}, is_required=true) }}
+
+      {{ form.markdown('about', label='Sobre', id='field-about', placeholder='Um pouco sobre a pessoa e o trabalho dela', value=data.about, error=errors.about) }}
+    {% endblock %}
+
+    {% block extra_fields %}{{ super() }}{% endblock %}
+
+    {{ form.required_message() }}
+
+    <div class="form-actions">
+      {% block form_actions %}
+        <button class="btn btn-primary" type="submit" name="save" value="profile">Salvar alterações</button>
+      {% endblock %}
+    </div>
+
+    <dialog class="user-dialog" id="confirm-password-dialog" aria-labelledby="confirm-password-title">
+      <h2 class="user-dialog-title" id="confirm-password-title">Confirme com a sua senha</h2>
+      <p class="form-page-help">{{ 'Para trocar o e-mail, informe a sua senha atual.' if is_own_profile else 'Para alterar a conta de outra pessoa, informe a senha da sua conta de administrador.' }}</p>
+      {{ form.input('old_password', label=password_label, id='field-confirm-old-password', type='password', value='', classes=['control-full'], attrs={'class': 'form-control', 'autocomplete': 'current-password'}) }}
+      <div class="user-dialog-actions">
+        <button class="btn btn-default" type="button" data-dialog-close>Cancelar</button>
+        <button class="btn btn-primary" type="submit" name="save" value="profile">Salvar alterações</button>
+      </div>
+    </dialog>
+  </form>
+
+  {% if not is_deleted %}
+    {% include 'user/snippets/password_form.html' %}
+
+    {% if h.check_access('user_delete', {'id': user_dict.id}) %}
+      {% include 'user/snippets/delete_account.html' %}
+    {% endif %}
+  {% endif %}
+
+  {% asset 'mpb/mpb-user-js' %}
+{% endblock %}

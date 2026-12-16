@@ -106,6 +106,21 @@
   color: var(--mpb-neutral-600);
 }
 
+.form-page .form-control[readonly] {
+  background-color: var(--mpb-neutral-100);
+  color: var(--mpb-neutral-600);
+}
+
+/* Ajuda do campo */
+
+.form-page .form-group .info-block {
+  margin-top: 4px;
+  font-family: var(--mpb-font-support);
+  font-size: var(--mpb-fs-caption);
+  line-height: var(--mpb-lh-caption);
+  color: var(--mpb-neutral-600);
+}
+
 /* Endereço do grupo */
 
 .form-page .input-group-text {
@@ -269,6 +284,7 @@
   margin: 0;
 }
 
+.form-page .form-group.error .form-control,
 .form-page .has-error .form-control {
   border-color: var(--mpb-coral);
 }
