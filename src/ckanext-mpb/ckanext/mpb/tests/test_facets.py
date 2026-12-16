@@ -26,6 +26,11 @@ def test_etapa_is_indexed_as_list(etapa, expected):
     assert index_multivalued_fields({"etapa": etapa})["vocab_etapa"] == expected
 
 
+def test_alavanca_is_indexed_as_list():
+    indexed = index_multivalued_fields({"alavanca": '["avaliacao", "curriculo"]'})
+    assert indexed["vocab_alavanca"] == ["avaliacao", "curriculo"]
+
+
 @pytest.mark.parametrize("etapa", [None, "", []])
 def test_empty_etapa_is_not_indexed(etapa):
     assert "vocab_etapa" not in index_multivalued_fields({"etapa": etapa})
@@ -43,7 +48,7 @@ def _create_pesquisas():
             organization["id"],
             name="mpb-pesquisa-infantil",
             etapa=["educacao_infantil", "ensino_medio"],
-            alavanca="formacao_docente",
+            alavanca=["formacao_docente"],
             tipo_estudo="guia",
             ano="2023",
         ),
@@ -69,7 +74,11 @@ def test_search_facets_count_and_label_pesquisa_fields():
         "educacao_infantil": (1, "Educação Infantil"),
     }
     assert _facet_items(result, "groups") == {"implementacao_bncc": (2, "Implementação da BNCC")}
-    assert _facet_items(result, "alavanca") == {"formacao_docente": (1, "Formação Docente")}
+    assert _facet_items(result, "vocab_alavanca") == {
+        "curriculo": (1, "Currículo"),
+        "material_didatico": (1, "Material Didático"),
+        "formacao_docente": (1, "Formação Docente"),
+    }
     assert _facet_items(result, "tipo_estudo") == {
         "estudo_de_caso": (1, "Estudo de caso"),
         "guia": (1, "Guia"),
