@@ -1,5 +1,5 @@
 from ckanext.mpb import constants as c
-from ckanext.mpb import privacy
+from ckanext.mpb import privacy, thematic
 
 
 def _as_list(value):
@@ -14,6 +14,9 @@ def _field_value(field, package):
         return sorted(tag["name"] for tag in package.get("tags") or [])
     if name == "license_id":
         return _as_list(package.get("license_title") or package.get("license_id"))
+    if name == "tema":
+        titles = thematic.tema_titles()
+        return [titles.get(item, item) for item in _as_list(package.get(name))]
     choices = {choice["value"]: choice["label"] for choice in field.get("choices") or []}
     return [choices.get(item, item) for item in _as_list(package.get(name))]
 
