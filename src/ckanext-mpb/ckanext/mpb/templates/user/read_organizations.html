@@ -1,0 +1,13 @@
+{% ckan_extends %}
+
+{% block wrapper_class %} dataset-page group-page user-page{% endblock %}
+
+{% block primary_content_inner %}
+  {% set organizations = h.organizations_available(permission='read', include_dataset_count=True, user=user_dict.id) %}
+  <h2 class="visually-hidden">Organizações</h2>
+  {% if organizations %}
+    {% snippet 'user/snippets/membership_list.html', items=organizations %}
+  {% else %}
+    <p class="groups-empty">{{ 'Você não faz parte de nenhuma organização.' if is_myself else 'Esta pessoa não faz parte de nenhuma organização.' }}</p>
+  {% endif %}
+{% endblock %}

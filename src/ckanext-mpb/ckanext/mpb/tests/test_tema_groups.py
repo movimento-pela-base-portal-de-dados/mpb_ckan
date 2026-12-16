@@ -2,6 +2,7 @@ import pytest
 from ckan.tests import factories
 from ckan.tests.helpers import call_action
 
+from ckanext.mpb import thematic
 from ckanext.mpb.tests.test_schema import SCHEMA_OPTION, _pesquisa
 
 pytestmark = [
@@ -83,3 +84,64 @@ def test_existing_tema_group_is_reused(editor_context):
 
     assert call_action("group_list") == ["implementacao_bncc"]
     assert call_action("group_show", id="implementacao_bncc")["package_count"] == 2
+
+
+def test_group_created_in_portal_is_available_to_editor(editor_context):
+    context, owner_org = editor_context
+    factories.Group(name="curriculo", title="Currículo")
+    dataset = call_action("package_create", context=dict(context), **_pesquisa(owner_org))
+
+    moved = call_action("package_patch", context=dict(context), id=dataset["id"], tema="curriculo")
+
+    assert {"value": "curriculo", "label": "Currículo"} in thematic.tema_choices()
+    assert _groups(moved) == [("curriculo", "Currículo")]
+
+    back = call_action(
+        "package_patch", context=dict(context), id=dataset["id"], tema="ensino_aprendizagem"
+    )
+
+    assert _groups(back) == [("ensino_aprendizagem", "Ensino e Aprendizagem")]
+
+
+def test_dataset_follows_renamed_and_deleted_group(editor_context):
+    context, owner_org = editor_context
+    sysadmin = {"user": factories.Sysadmin()["name"]}
+    group = factories.Group(name="curriculo", title="Currículo")
+    dataset = call_action(
+        "package_create", context=dict(context), **_pesquisa(owner_org, tema="curriculo")
+    )
+
+    call_action("group_patch", context=dict(sysadmin), id=group["id"], name="curriculos")
+    renamed = call_action("package_patch", context=dict(context), id=dataset["id"], title="Outro")
+
+    assert renamed["tema"] == "curriculos"
+    assert _groups(renamed) == [("curriculos", "Currículo")]
+
+    call_action("group_delete", context=dict(sysadmin), id=group["id"])
+    orphan = call_action("package_patch", context=dict(context), id=dataset["id"], title="Mais um")
+
+    assert not orphan.get("tema")
+    assert _groups(orphan) == []
+
+
+def test_organization_is_not_a_tema(editor_context):
+    _, owner_org = editor_context
+    organization = call_action("organization_show", id=owner_org)
+
+    assert organization["name"] not in thematic.tema_titles()
+
+
+def test_dataset_follows_renamed_default_group(editor_context):
+    context, owner_org = editor_context
+    dataset = call_action("package_create", context=dict(context), **_pesquisa(owner_org))
+
+    call_action(
+        "group_patch",
+        context={"user": factories.Sysadmin()["name"]},
+        id="implementacao_bncc",
+        name="bncc",
+    )
+    renamed = call_action("package_patch", context=dict(context), id=dataset["id"], title="Outro")
+
+    assert renamed["tema"] == "bncc"
+    assert _groups(renamed) == [("bncc", "Implementação da BNCC")]

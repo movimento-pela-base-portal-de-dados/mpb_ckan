@@ -1,0 +1,14 @@
+{% set roles = {'admin': 'Administrador', 'editor': 'Editor', 'member': 'Leitor'} %}
+<ul class="users-list">
+  {% for item in items %}
+    <li class="users-item">
+      <div class="users-item-text">
+        <p class="users-item-name"><a href="{{ h.url_for(item.type ~ '.read', id=item.name) }}">{{ item.display_name }}</a></p>
+        <dl class="users-item-meta">
+          {% if item.capacity %}<div><dt>Papel:</dt> <dd>{{ roles.get(item.capacity, item.capacity) }}</dd></div>{% endif %}
+          <div><dt>Pesquisas:</dt> <dd>{{ item.package_count or 0 }}</dd></div>
+        </dl>
+      </div>
+    </li>
+  {% endfor %}
+</ul>

@@ -1,0 +1,20 @@
+{% import 'macros/form.html' as form %}
+
+<section class="user-section">
+  <h2 class="user-section-title">Excluir a conta</h2>
+  <p class="form-page-help">{{ 'Você perde o acesso ao portal.' if is_own_profile else 'A pessoa perde o acesso ao portal.' }} As pesquisas continuam publicadas.</p>
+  <button class="btn btn-danger" type="button" data-dialog-open="delete-account-dialog">Excluir conta</button>
+
+  <dialog class="user-dialog" id="delete-account-dialog" aria-labelledby="delete-account-title">
+    <form method="post" action="{{ h.url_for('user.delete', id=user_dict.id) }}">
+      {{ h.csrf_input() }}
+      <h2 class="user-dialog-title" id="delete-account-title">{{ 'Excluir a sua conta?' if is_own_profile else 'Excluir a conta de ' ~ user_dict.display_name ~ '?' }}</h2>
+      <p class="form-page-help">Para confirmar, informe a {{ 'sua senha atual' if is_own_profile else 'senha da sua conta de administrador' }}.</p>
+      {{ form.input('old_password', label=password_label, id='field-delete-password', type='password', value='', classes=['control-full'], attrs={'class': 'form-control', 'autocomplete': 'current-password', 'required': ''}) }}
+      <div class="user-dialog-actions">
+        <button class="btn btn-default" type="button" data-dialog-close>Cancelar</button>
+        <button class="btn btn-danger" type="submit">Excluir conta</button>
+      </div>
+    </form>
+  </dialog>
+</section>

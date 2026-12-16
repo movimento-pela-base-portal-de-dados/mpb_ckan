@@ -1,0 +1,26 @@
+<ul class="users-list">
+  {% for token in tokens|sort(attribute='created_at', reverse=true) %}
+    <li class="users-item">
+      <div class="users-item-text">
+        <p class="users-item-name">{{ token.name }}</p>
+        <dl class="users-item-meta">
+          <div><dt>Criado em:</dt> <dd>{{ h.render_datetime(token.created_at, '%d/%m/%Y, %H:%M') }}</dd></div>
+          <div><dt>Último uso:</dt> <dd>{{ h.render_datetime(token.last_access, '%d/%m/%Y, %H:%M') if token.last_access else 'Nunca' }}</dd></div>
+        </dl>
+      </div>
+      <button class="btn btn-danger" type="button" data-dialog-open="delete-token-dialog" data-dialog-action="{{ h.url_for('user.api_token_revoke', id=user.name, jti=token.id) }}" data-dialog-name="{{ token.name }}" aria-label="Excluir token {{ token.name }}"><i class="fa fa-trash" aria-hidden="true"></i> Excluir</button>
+    </li>
+  {% endfor %}
+</ul>
+
+<dialog class="user-dialog" id="delete-token-dialog" aria-labelledby="delete-token-title">
+  <form method="post">
+    {{ h.csrf_input() }}
+    <h2 class="user-dialog-title" id="delete-token-title">Excluir o token “<span data-dialog-label></span>”?</h2>
+    <p class="form-page-help">O programa que usa este token perde o acesso ao portal na hora. Não dá para desfazer.</p>
+    <div class="user-dialog-actions">
+      <button class="btn btn-default" type="button" data-dialog-close>Cancelar</button>
+      <button class="btn btn-danger" type="submit">Excluir token</button>
+    </div>
+  </form>
+</dialog>

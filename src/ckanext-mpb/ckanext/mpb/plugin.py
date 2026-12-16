@@ -1,6 +1,5 @@
 import json
 from collections import OrderedDict
-from functools import cache
 
 import ckan.authz as authz
 import ckan.model as model
@@ -8,7 +7,7 @@ import ckan.plugins as plugins
 import ckan.plugins.toolkit as toolkit
 from flask import has_request_context
 
-from ckanext.mpb import changes, cli, first_login, privacy, routes, search, theme
+from ckanext.mpb import changes, cli, first_login, privacy, routes, search, thematic, theme
 from ckanext.mpb import constants as c
 
 
@@ -100,48 +99,6 @@ def group_create(context, data_dict=None):
         "success": False,
         "msg": "Só editores do Movimento pela Base podem criar categorias.",
     }
-
-
-@cache
-def tema_titles():
-    field = next(
-        field for field in privacy._schema()["dataset_fields"] if field["field_name"] == "tema"
-    )
-    return {choice["value"]: choice["label"] for choice in field["choices"]}
-
-
-def tema_group(tema):
-    group = model.Group.get(tema)
-    if group is None:
-        group = model.Group(name=tema, title=tema_titles()[tema], type="group")
-        model.Session.add(group)
-    group.state = "active"
-    return group
-
-
-def sync_tema_group(package):
-    if package.type != c.DATASET_TYPE:
-        return
-    tema = package.extras.get("tema")
-    group = tema_group(tema) if tema in tema_titles() else None
-    members = model.Session.query(model.Member).filter_by(table_name="package", table_id=package.id)
-    linked = False
-    for member in members:
-        if member.group is group:
-            member.state = "active"
-            linked = True
-        elif member.group.name in tema_titles():
-            member.state = "deleted"
-    if group is not None and not linked:
-        model.Session.add(
-            model.Member(
-                group=group,
-                table_name="package",
-                table_id=package.id,
-                capacity="public",
-                state="active",
-            )
-        )
 
 
 def filter_label(field, value):
@@ -240,7 +197,7 @@ class MpbPlugin(plugins.SingletonPlugin):
     # IValidators
 
     def get_validators(self):
-        return {"mpb_license_id": license_id}
+        return {"mpb_license_id": license_id, "mpb_tema": thematic.track_tema}
 
     # IPackageController
 
@@ -257,10 +214,10 @@ class MpbPlugin(plugins.SingletonPlugin):
         return label_facet_items(privacy.filter_search_results(search_results))
 
     def create(self, entity):
-        sync_tema_group(entity)
+        thematic.sync_tema_group(entity)
 
     def edit(self, entity):
-        sync_tema_group(entity)
+        thematic.sync_tema_group(entity)
 
     # ISignal
 
@@ -279,6 +236,7 @@ class MpbPlugin(plugins.SingletonPlugin):
         app.before_request(routes.redirect_dataset_pages)
         app.before_request(routes.require_login)
         app.before_request(routes.require_delete_access)
+        app.before_request(routes.require_password_to_delete_user)
         return app
 
     # IBlueprint
@@ -291,6 +249,7 @@ class MpbPlugin(plugins.SingletonPlugin):
     def get_helpers(self):
         return {
             "mpb_thematic_groups": thematic_groups,
+            "mpb_tema_choices": thematic.tema_choices,
             "mpb_filter_label": filter_label,
             "mpb_user_link": user_link,
             "mpb_package_changes": changes.package_changes,

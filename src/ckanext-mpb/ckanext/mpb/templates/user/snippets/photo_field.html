@@ -1,0 +1,36 @@
+{% import 'macros/form.html' as form %}
+
+{% set photo_errors = errors.image_url or errors.image_upload or errors.upload %}
+
+<div class="user-photo" data-user-photo>
+  <span class="user-avatar" aria-hidden="true">{{ h.user_image(user_dict.id, size=160) }}</span>
+  <div class="user-photo-controls">
+    <div class="dropdown">
+      <button class="btn btn-outline-primary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Atualizar foto de perfil</button>
+      <ul class="dropdown-menu">
+        {% if h.uploads_enabled() %}
+          <li><button class="dropdown-item" type="button" data-photo-action="upload"><i class="fa fa-cloud-upload" aria-hidden="true"></i> Enviar do computador</button></li>
+        {% endif %}
+        <li><button class="dropdown-item" type="button" data-photo-action="link"><i class="fa fa-link" aria-hidden="true"></i> Usar o link de uma imagem</button></li>
+        {% if user_dict.image_url %}
+          <li><button class="dropdown-item" type="button" data-photo-action="remove"><i class="fa fa-trash" aria-hidden="true"></i> Remover foto</button></li>
+        {% endif %}
+      </ul>
+    </div>
+
+    <input id="field-image-upload" type="file" name="image_upload" accept="image/*" aria-label="Foto de perfil" hidden>
+    <input type="hidden" name="clear_upload" value="true" disabled data-photo-clear>
+
+    <div class="form-group" data-photo-link hidden>
+      <label class="form-label" for="field-image-url">Link da imagem</label>
+      <input id="field-image-url" class="form-control" type="text" inputmode="url" name="image_url" value="{{ user_dict.image_url or '' }}" placeholder="https://exemplo.org.br/foto.jpg">
+    </div>
+
+    <p class="user-photo-status" role="status" data-photo-status hidden>
+      <span data-photo-message></span>
+      <button type="button" data-photo-action="undo">Desfazer</button>
+    </p>
+
+    {% if photo_errors %}<span class="error-block">{{ photo_errors | join(', ') }}</span>{% endif %}
+  </div>
+</div>

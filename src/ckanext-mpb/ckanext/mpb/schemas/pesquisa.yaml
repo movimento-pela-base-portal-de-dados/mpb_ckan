@@ -18,7 +18,9 @@ dataset_fields:
   - field_name: tema
     label: Grupo temático
     preset: select
-    choices:
+    validators: mpb_tema scheming_required scheming_choices
+    choices_helper: mpb_tema_choices
+    mpb_default_choices:
       - value: conteudos_competencias
         label: Conteúdos e competências
       - value: implementacao_bncc

@@ -1,0 +1,357 @@
+/* Foto do perfil */
+
+.user-photo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 24px 32px;
+  margin-bottom: 32px;
+}
+
+.user-avatar {
+  flex: 0 0 auto;
+}
+
+.user-avatar img {
+  display: block;
+  width: 160px;
+  height: 160px;
+  object-fit: cover;
+  border: 4px solid var(--mpb-yellow);
+  border-radius: 50%;
+  background-color: var(--mpb-neutral-200);
+}
+
+.user-photo-controls {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
+.user-photo-controls .dropdown-item {
+  padding: 8px 16px;
+  font-family: var(--mpb-font-support);
+  font-size: var(--mpb-fs-small);
+  line-height: var(--mpb-lh-small);
+  color: var(--mpb-text);
+}
+
+.user-photo-controls .dropdown-item:hover,
+.user-photo-controls .dropdown-item:focus {
+  background-color: var(--mpb-yellow-light);
+}
+
+.user-photo-controls .dropdown-item .fa {
+  width: 20px;
+}
+
+.form-page .user-photo-controls .form-group {
+  margin: 16px 0 0;
+}
+
+.user-photo-status {
+  margin: 12px 0 0;
+  font-family: var(--mpb-font-support);
+  font-size: var(--mpb-fs-small);
+  line-height: var(--mpb-lh-small);
+  color: var(--mpb-neutral-600);
+}
+
+.user-photo-status button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 600;
+  color: var(--mpb-dark);
+  text-decoration: underline var(--mpb-yellow) 2px;
+  text-underline-offset: 4px;
+}
+
+/* Seções */
+
+.user-section {
+  max-width: 720px;
+  margin-top: 48px;
+  padding-top: 32px;
+  border-top: 1px solid var(--mpb-neutral-300);
+}
+
+.form-page .user-section-title,
+.form-page .user-dialog-title {
+  margin: 0 0 16px;
+  font-family: var(--mpb-font-support);
+  font-size: var(--mpb-fs-subtitle);
+  line-height: var(--mpb-lh-subtitle);
+  font-weight: 700;
+  color: var(--mpb-neutral-900);
+}
+
+.form-page .user-section .btn-danger {
+  border-color: var(--mpb-coral);
+  background-color: var(--mpb-white);
+  box-shadow: none;
+  color: var(--mpb-dark);
+}
+
+.form-page .user-section .btn-danger:hover,
+.form-page .user-section .btn-danger:focus-visible {
+  background-color: var(--mpb-coral-light);
+}
+
+/* Janelas de confirmação */
+
+.user-dialog {
+  width: calc(100% - 32px);
+  max-width: 480px;
+  padding: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--mpb-white);
+  color: var(--mpb-text);
+}
+
+.user-dialog::backdrop {
+  background: var(--mpb-shadow);
+}
+
+.user-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.form-page .user-dialog-actions .btn-primary {
+  border-color: var(--mpb-yellow-light);
+  background-color: var(--mpb-yellow-light);
+  color: var(--mpb-dark);
+  font-weight: 600;
+}
+
+.form-page .user-dialog-actions .btn-primary:hover,
+.form-page .user-dialog-actions .btn-primary:focus-visible {
+  border-color: var(--mpb-yellow);
+  background-color: var(--mpb-yellow);
+}
+
+/* Página do usuário */
+
+.user-heading-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 0;
+}
+
+.user-heading-tags .pill {
+  margin: 0;
+}
+
+.user-pill-deleted {
+  background-color: var(--mpb-coral-light);
+}
+
+.user-page .activity-list,
+.user-page .users-list {
+  border-top: 0;
+}
+
+.user-page .activity-item:first-child,
+.user-page .users-item:first-child {
+  padding-top: 0;
+}
+
+/* Lista de usuários */
+
+.users-search {
+  display: flex;
+  max-width: 560px;
+  margin-bottom: 24px;
+}
+
+.users-search .form-control {
+  height: 48px;
+  padding: 0 16px;
+  border: 1px solid var(--mpb-neutral-400);
+  border-right: 0;
+  border-radius: 0;
+  box-shadow: none;
+  font-family: var(--mpb-font-support);
+  font-size: var(--mpb-fs-body);
+}
+
+.users-search button {
+  flex: 0 0 auto;
+  width: 56px;
+  border: 0;
+  background-color: var(--mpb-yellow-light);
+  color: var(--mpb-dark);
+}
+
+.users-search button:hover,
+.users-search button:focus-visible {
+  background-color: var(--mpb-yellow);
+}
+
+.users-count {
+  margin: 0 0 12px;
+  font-family: var(--mpb-font-support);
+  font-size: var(--mpb-fs-small);
+  line-height: var(--mpb-lh-small);
+  font-weight: 600;
+  color: var(--mpb-neutral-600);
+}
+
+.users-count a {
+  margin-left: 8px;
+  color: var(--mpb-dark);
+  text-decoration: underline var(--mpb-yellow) 2px;
+  text-underline-offset: 4px;
+}
+
+.users-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--mpb-neutral-300);
+}
+
+.users-item {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--mpb-neutral-300);
+}
+
+.user-avatar-small img {
+  width: 56px;
+  height: 56px;
+  border-width: 2px;
+}
+
+.users-item-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.users-item-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 0 0 4px;
+  font-size: var(--mpb-fs-body);
+  line-height: var(--mpb-lh-body);
+  font-weight: 700;
+}
+
+.users-item-name a {
+  color: var(--mpb-text);
+  text-decoration: underline var(--mpb-yellow) 2px;
+  text-underline-offset: 4px;
+  overflow-wrap: anywhere;
+}
+
+.users-item-name a:hover {
+  text-decoration-thickness: 4px;
+}
+
+.users-item-name .pill {
+  margin: 0;
+}
+
+.users-item-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+  margin: 0;
+  font-family: var(--mpb-font-support);
+  font-size: var(--mpb-fs-caption);
+  line-height: var(--mpb-lh-caption);
+  color: var(--mpb-neutral-600);
+  overflow-wrap: anywhere;
+}
+
+.users-item-meta dt,
+.users-item-meta dd {
+  display: inline;
+  margin: 0;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.users-item-meta dt {
+  font-weight: 700;
+  color: var(--mpb-neutral-900);
+}
+
+/* Tokens de API */
+
+.user-token-new {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.form-page .user-token-new .form-group {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.form-page .user-token-new .btn {
+  flex: 0 0 auto;
+  height: 44px;
+  margin-top: 28px;
+  border-color: var(--mpb-yellow-light);
+  background-color: var(--mpb-yellow-light);
+  color: var(--mpb-dark);
+  font-weight: 600;
+}
+
+.form-page .user-token-new .btn:hover,
+.form-page .user-token-new .btn:focus-visible {
+  border-color: var(--mpb-yellow);
+  background-color: var(--mpb-yellow);
+}
+
+.user-tokens {
+  max-width: none;
+}
+
+.user-token-copy {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.form-page .user-token-copy .form-control {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  font-family: monospace;
+}
+
+.form-page .user-token-copy .btn {
+  flex: 0 0 auto;
+  height: 44px;
+  border-color: var(--mpb-yellow-light);
+  background-color: var(--mpb-yellow-light);
+  color: var(--mpb-dark);
+  font-weight: 600;
+}
+
+.form-page .user-token-copy .btn:hover,
+.form-page .user-token-copy .btn:focus-visible {
+  border-color: var(--mpb-yellow);
+  background-color: var(--mpb-yellow);
+}
+
+.user-tokens .users-item-name {
+  color: var(--mpb-text);
+  overflow-wrap: anywhere;
+}
+
+.user-tokens .user-dialog-title {
+  overflow-wrap: anywhere;
+}

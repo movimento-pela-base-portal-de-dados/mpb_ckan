@@ -1,0 +1,30 @@
+{% ckan_extends %}
+
+{% import 'macros/form.html' as form %}
+
+{% set labels = {'Nome': 'Nome de usuário', 'Senha': 'Senha provisória', 'Password1': 'Confirmar senha'} %}
+{% set summary = {} %}
+{% for key, message in (error_summary or {}).items() %}
+  {% do summary.update({labels.get(key, key): message}) %}
+{% endfor %}
+{% set error_summary = summary %}
+
+{% block required_core_fields %}
+  {{ form.input('fullname', label='Nome completo', id='field-fullname', placeholder='ex.: Maria da Silva', value=data.fullname, error=errors.fullname, classes=['control-full'], attrs={'class': 'form-control', 'autocomplete': 'off'}) }}
+
+  {% call form.input('name', label='Nome de usuário', id='field-username', placeholder='ex.: maria-silva', value=data.name, error=errors.name, classes=['control-full'], attrs={'class': 'form-control', 'autocomplete': 'off', 'autocapitalize': 'none'}, is_required=true) %}
+    {{ form.info('Letras minúsculas sem acento, números, hífen (-) e sublinhado (_).') }}
+  {% endcall %}
+
+  {{ form.input('email', label='E-mail', id='field-email', type='email', placeholder='ex.: maria@exemplo.org.br', value=data.email, error=errors.email, classes=['control-full'], attrs={'class': 'form-control', 'autocomplete': 'off'}, is_required=true) }}
+
+  {% call form.input('password1', label='Senha provisória', id='field-password', type='password', value=data.password1, error=errors.password, classes=['control-full'], attrs={'class': 'form-control', 'autocomplete': 'new-password'}, is_required=true) %}
+    {{ form.info('Pelo menos 8 caracteres.') }}
+  {% endcall %}
+
+  {{ form.input('password2', label='Confirmar senha', id='field-confirm-password', type='password', value=data.password2, error=errors.password2 or errors.password1, classes=['control-full'], attrs={'class': 'form-control', 'autocomplete': 'new-password'}, is_required=true) }}
+{% endblock %}
+
+{% block form_actions %}
+  <button class="btn btn-primary" type="submit" name="save">Criar conta</button>
+{% endblock %}

@@ -80,7 +80,7 @@ def test_dataset_schema_has_expected_identity():
 
 
 def _choices(field):
-    return [choice["value"] for choice in field["choices"]]
+    return [choice["value"] for choice in field.get("choices") or field["mpb_default_choices"]]
 
 
 def test_dataset_schema_contains_catalog_metadata_contract():

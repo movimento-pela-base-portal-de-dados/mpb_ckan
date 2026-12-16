@@ -2,8 +2,56 @@
 
 {% import 'macros/form.html' as form %}
 
-{% block base_fields %}
-  <div class="form-group ">
-    {{ form.input('name', label=_('Name'), is_required=True, value=data.name, error=errors.name) }}
-  </div>
-{% endblock base_fields %}
+{% block subtitle %}Tokens de API {{ g.template_title_delimiter }} {{ user_dict.display_name }}{% endblock %}
+
+{% block wrapper_class %} dataset-page form-page group-page user-page{% endblock %}
+
+{% block flash_inner %}
+  {% for category, message in h.get_flashed_messages(with_categories=true) if 'data-module-copy-value="' not in message %}
+    <div class="alert alert-dismissible fade show {{ category }}">{{ h.literal(message) }}</div>
+  {% endfor %}
+{% endblock %}
+
+{% block page_primary_action %}{% endblock %}
+
+{% block primary_content_inner %}
+  {% if h.check_access('api_token_create', {'user': user_dict.name}) %}
+    <section>
+      <h2 class="user-section-title">Novo token</h2>
+      <p class="form-page-help">Um token permite que um programa acesse o portal em nome desta conta. Crie um para cada uso.</p>
+      <form method="post">
+        {{ h.csrf_input() }}
+        {{ form.errors(error_summary) }}
+        <div class="user-token-new">
+          {{ form.input('name', label='Nome', id='field-token-name', placeholder='ex.: carga de pesquisas', value=data.name, error=errors.name, classes=['control-full'], attrs={'class': 'form-control', 'autocomplete': 'off', 'required': ''}, is_required=true) }}
+          <button class="btn btn-primary" type="submit">Criar token</button>
+        </div>
+      </form>
+    </section>
+  {% endif %}
+
+  <section class="user-section user-tokens">
+    <h2 class="user-section-title">Tokens ativos{% if tokens %} ({{ tokens|length }}){% endif %}</h2>
+    {% if tokens %}
+      {% snippet 'user/snippets/api_token_list.html', tokens=tokens, user=user_dict %}
+    {% else %}
+      <p class="groups-empty">Nenhum token criado.</p>
+    {% endif %}
+  </section>
+
+  {% for message in h.get_flashed_messages() if 'data-module-copy-value="' in message %}
+    <dialog class="user-dialog" id="new-token-dialog" aria-labelledby="new-token-title" open>
+      <h2 class="user-dialog-title" id="new-token-title">Token criado</h2>
+      <p class="form-page-help">Copie o token agora e guarde em um lugar seguro. Ele não será mostrado de novo.</p>
+      <div class="user-token-copy">
+        <input class="form-control" type="text" readonly aria-label="Token" value="{{ message.split('data-module-copy-value="')[1].split('"')[0] }}">
+        <button class="btn btn-primary" type="button" data-token-copy><i class="fa fa-copy" aria-hidden="true"></i> <span aria-live="polite">Copiar</span></button>
+      </div>
+      <div class="user-dialog-actions">
+        <button class="btn btn-default" type="button" data-dialog-close>Fechar</button>
+      </div>
+    </dialog>
+  {% endfor %}
+
+  {% asset 'mpb/mpb-user-js' %}
+{% endblock %}

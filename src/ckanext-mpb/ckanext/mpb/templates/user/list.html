@@ -1,0 +1,65 @@
+{% ckan_extends %}
+
+{% block subtitle %}Usuários{% endblock %}
+
+{% block wrapper_class %} dataset-page users-page{% endblock %}
+
+{% block breadcrumb_content %}
+  <li class="active"><a href="{{ h.url_for('user.index') }}">Usuários</a></li>
+{% endblock %}
+
+{% block secondary %}{% endblock %}
+
+{% block primary_content %}
+  <article class="module">
+    <div class="module-content">
+      <div class="groups-heading">
+        <h1 class="dataset-heading-title">Usuários</h1>
+        {% if h.check_access('user_create') %}
+          <a class="btn btn-primary" href="{{ h.url_for('user.register') }}"><i class="fa fa-plus" aria-hidden="true"></i> Nova conta</a>
+        {% endif %}
+      </div>
+
+      <form class="users-search" action="{{ h.url_for('user.index') }}" method="get" role="search">
+        <input id="field-user-search" class="form-control" type="search" name="q" value="{{ q }}" placeholder="Digite um nome" aria-label="Buscar usuários">
+        <button type="submit" aria-label="Buscar"><i class="fa fa-search" aria-hidden="true"></i></button>
+      </form>
+
+      <p class="users-count">
+        {{ page.item_count }} {{ 'usuário' if page.item_count == 1 else 'usuários' }}{% if q %} para “{{ q }}” <a href="{{ h.url_for('user.index') }}">Limpar busca</a>{% endif %}
+      </p>
+
+      {% if page.items %}
+        <ul class="users-list">
+          {% for user in page.items %}
+            <li class="users-item">
+              <span class="user-avatar user-avatar-small" aria-hidden="true">{{ h.user_image(user.id, size=56) }}</span>
+              <div class="users-item-text">
+                <p class="users-item-name">
+                  <a href="{{ h.url_for('user.read', id=user.name) }}">{{ user.display_name }}</a>
+                  {% if user.sysadmin %}<span class="pill">Administrador</span>{% endif %}
+                </p>
+                <dl class="users-item-meta">
+                  <div><dt>Usuário:</dt> <dd>{{ user.name }}</dd></div>
+                  {% if user.email %}<div><dt>E-mail:</dt> <dd>{{ user.email }}</dd></div>{% endif %}
+                  <div><dt>Pesquisas:</dt> <dd>{{ user.number_created_packages }}</dd></div>
+                </dl>
+              </div>
+              {% if current_user.sysadmin %}
+                <a class="btn btn-outline-primary" href="{{ h.url_for('user.edit', id=user.name) }}" aria-label="Editar {{ user.display_name }}"><i class="fa fa-pencil" aria-hidden="true"></i> Editar</a>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+        {% if page.page_count > 1 %}
+          <nav class="search-pagination" aria-label="Paginação">
+            <p class="search-pagination-range">Mostrando {{ page.first_item }}–{{ page.last_item }} de {{ page.item_count }} usuários</p>
+            {{ page.pager(q=q, order_by=order_by, symbol_previous='‹ Anterior', symbol_next='Próxima ›') }}
+          </nav>
+        {% endif %}
+      {% else %}
+        <p class="groups-empty">Nenhum usuário encontrado.</p>
+      {% endif %}
+    </div>
+  </article>
+{% endblock %}
