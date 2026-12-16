@@ -1,0 +1,23 @@
+{% ckan_extends %}
+
+{% block subtitle %}Histórico {{ g.template_title_delimiter }} {{ user_dict.display_name }}{% endblock %}
+
+{% block wrapper_class %} dataset-page group-page user-page{% endblock %}
+
+{% block primary_content_inner %}
+  <section class="activity-page">
+    <h2 class="visually-hidden">Histórico</h2>
+    {% if activity_stream %}
+      {% snippet 'snippets/stream.html', activity_stream=activity_stream, id=id, object_type='user' %}
+    {% else %}
+      <p class="activity-empty">Nenhuma atividade registrada.</p>
+    {% endif %}
+
+    {% if newer_activities_url or older_activities_url %}
+      <nav class="activity-pagination" aria-label="Páginas do histórico">
+        {% if newer_activities_url %}<a class="btn btn-outline-primary" href="{{ newer_activities_url }}">Mais recentes</a>{% endif %}
+        {% if older_activities_url %}<a class="btn btn-outline-primary" href="{{ older_activities_url }}">Mais antigas</a>{% endif %}
+      </nav>
+    {% endif %}
+  </section>
+{% endblock %}

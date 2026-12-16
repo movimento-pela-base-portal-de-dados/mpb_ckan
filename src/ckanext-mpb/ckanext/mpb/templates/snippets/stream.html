@@ -1,7 +1,7 @@
 {% ckan_extends %}
 
 {% block activity_stream %}
-  {% if object_type in ('package', 'group') %}
+  {% if object_type in ('package', 'group', 'user') %}
     {%- set actions = {
       'new package': 'criou a pesquisa',
       'changed package': 'atualizou a pesquisa',
@@ -14,21 +14,32 @@
       'changed group': 'atualizou o grupo temático',
       'deleted group': 'excluiu o grupo temático',
       'follow group': 'passou a seguir o grupo temático',
+      'new organization': 'criou a organização',
+      'changed organization': 'atualizou a organização',
+      'deleted organization': 'excluiu a organização',
+      'new user': 'criou a conta',
+      'changed user': 'atualizou o perfil',
+      'follow user': 'passou a seguir',
     } -%}
     {%- set icons = {'new': 'plus', 'changed': 'pencil', 'deleted': 'trash', 'follow': 'star'} -%}
-    {% set can_show_activity_detail = h.check_access('activity_list', {'id': id, 'include_data': True, 'object_type': object_type}) %}
+    {% set can_show_activity_detail = current_user.sysadmin if object_type == 'user' else h.check_access('activity_list', {'id': id, 'include_data': True, 'object_type': object_type}) %}
     <ul class="activity-list">
       {% for activity in activity_stream %}
         {%- set type = activity.activity_type -%}
         {%- set kind = type.split(' ')[0] -%}
         {%- set package = activity.data.package if activity.data else none -%}
+        {%- set group = activity.data.group if activity.data else none -%}
         <li class="activity-item activity-item-with-icon">
           <span class="activity-icon activity-icon-{{ kind if kind in icons else 'other' }}" aria-hidden="true"><i class="fa fa-{{ icons.get(kind, 'info') }}"></i></span>
           <div class="activity-body">
             <p class="activity-text">
-              {{ h.mpb_user_link(activity.user_id) }} {{ actions.get(type, 'alterou a pesquisa' if object_type == 'package' else 'alterou o grupo temático') }}
-              {%- if object_type == 'group' and package %}
+              {{ h.mpb_user_link(activity.user_id) }} {{ actions.get(type, {'package': 'alterou a pesquisa', 'group': 'alterou o grupo temático'}.get(object_type, 'fez uma alteração')) }}
+              {%- if object_type in ('group', 'user') and package %}
                 {% if type == 'deleted package' %}{{ package.title or package.name }}{% else %}<a href="{{ h.url_for(h.default_package_type() ~ '.read', id=activity.object_id) }}">{{ package.title or package.name }}</a>{% endif %}
+              {%- elif object_type == 'user' and type == 'follow user' %}
+                {{ h.mpb_user_link(activity.object_id) }}
+              {%- elif object_type == 'user' and group %}
+                {% if kind == 'deleted' %}{{ group.title or group.name }}{% else %}<a href="{{ h.url_for(('organization' if group.is_organization else 'group') ~ '.read', id=activity.object_id) }}">{{ group.title or group.name }}</a>{% endif %}
               {%- endif %}
             </p>
             <p class="activity-meta">

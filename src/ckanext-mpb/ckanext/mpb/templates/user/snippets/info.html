@@ -1,0 +1,39 @@
+{% set user = user or user_dict %}
+
+<div id="user-info">
+  <section class="group-heading user-heading">
+    <span class="user-avatar" aria-hidden="true">{{ h.user_image(user.id, size=160) }}</span>
+    <div class="group-heading-text">
+      <h1 class="dataset-heading-title">{{ user.display_name }}</h1>
+      {% if user.sysadmin or user.state == 'deleted' %}
+        <p class="user-heading-tags">
+          {% if user.sysadmin %}<span class="pill">Administrador</span>{% endif %}
+          {% if user.state == 'deleted' %}<span class="pill user-pill-deleted">Conta excluída</span>{% endif %}
+        </p>
+      {% endif %}
+      {% if about_formatted %}<div class="dataset-summary">{{ about_formatted }}</div>{% endif %}
+      <dl class="dataset-meta">
+        <div class="dataset-meta-item">
+          <dt>Nome de usuário</dt>
+          <dd>{{ user.name }}</dd>
+        </div>
+        {% if user.email %}
+          <div class="dataset-meta-item">
+            <dt>E-mail</dt>
+            <dd>{{ user.email }}</dd>
+          </div>
+        {% endif %}
+        <div class="dataset-meta-item">
+          <dt>Conta criada em</dt>
+          <dd>{{ h.render_datetime(user.created, '%d/%m/%Y') }}</dd>
+        </div>
+        {% if is_sysadmin %}
+          <div class="dataset-meta-item">
+            <dt>Último acesso</dt>
+            <dd>{{ h.render_datetime(user.last_active, '%d/%m/%Y, %H:%M') if user.last_active else 'Nunca acessou' }}</dd>
+          </div>
+        {% endif %}
+      </dl>
+    </div>
+  </section>
+</div>

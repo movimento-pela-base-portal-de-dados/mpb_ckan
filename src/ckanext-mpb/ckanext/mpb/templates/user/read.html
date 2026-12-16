@@ -1,0 +1,14 @@
+{% ckan_extends %}
+
+{% block wrapper_class %} dataset-page search-page group-page user-page{% endblock %}
+
+{% block page_primary_action %}{% endblock %}
+
+{% block primary_content_inner %}
+  <h2 class="visually-hidden">Pesquisas</h2>
+  {% if user.datasets %}
+    {% snippet 'snippets/package_list.html', packages=user.datasets %}
+  {% else %}
+    <p class="groups-empty">{{ 'Você ainda não criou nenhuma pesquisa.' if is_myself else 'Esta pessoa ainda não criou nenhuma pesquisa.' }}</p>
+  {% endif %}
+{% endblock %}

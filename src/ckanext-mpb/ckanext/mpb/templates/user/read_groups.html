@@ -1,0 +1,13 @@
+{% ckan_extends %}
+
+{% block wrapper_class %} dataset-page group-page user-page{% endblock %}
+
+{% block primary_content_inner %}
+  {% set groups = h.groups_available(am_member=True, include_dataset_count=True, user=user_dict.id) %}
+  <h2 class="visually-hidden">Grupos temáticos</h2>
+  {% if groups %}
+    {% snippet 'user/snippets/membership_list.html', items=groups %}
+  {% else %}
+    <p class="groups-empty">{{ 'Você não faz parte de nenhum grupo temático.' if is_myself else 'Esta pessoa não faz parte de nenhum grupo temático.' }}</p>
+  {% endif %}
+{% endblock %}
